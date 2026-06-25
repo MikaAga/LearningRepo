@@ -1,0 +1,215 @@
+# Module 5: Answers
+
+## Exercise 1 — Use `beforeEach` to share navigation
+
+```ts
+import { test, expect } from '@playwright/test';
+
+test.describe('Example.com page', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('https://example.com');
+  });
+
+  test('has correct title', async ({ page }) => {
+    await expect(page).toHaveTitle('Example Domain');
+  });
+
+  test('h1 contains correct text', async ({ page }) => {
+    await expect(page.locator('h1')).toHaveText('Example Domain');
+  });
+});
+```
+
+**Explanation:** `test.beforeEach` runs the provided function before every test in the enclosing `describe` block. Both tests receive the `page` fixture already navigated to `https://example.com`. This eliminates duplicated `goto()` calls and ensures a consistent starting state. If the URL ever changes, you update it in one place.
+
+---
+
+## Exercise 2 — Use `afterAll` for cleanup
+
+```ts
+import { test, expect } from '@playwright/test';
+
+test.describe('Post lifecycle', () => {
+  let createdId: number;
+
+  test('creates a post via POST', async ({ request }) => {
+    const response = await request.post('https://jsonplaceholder.typicode.com/posts', {
+      data: { title: 'Cleanup Test', body: 'Will be deleted', userId: 1 },
+    });
+    expect(response.status()).toBe(201);
+    const body = await response.json();
+    createdId = body.id;
+  });
+
+  test.afterAll(async ({ request }) => {
+    if (createdId) {
+      const response = await request.delete(
+        `https://jsonplaceholder.typicode.com/posts/${createdId}`
+      );
+      expect(response.status()).toBe(200);
+    }
+  });
+});
+```
+
+**Explanation:** `test.afterAll` runs once after all tests in the `describe` block complete. The `createdId` variable is declared in the `describe` scope so both the test and the hook can access it. This pattern ensures test data is cleaned up even if a later test fails, preventing test pollution in environments with persistent state.
+
+---
+
+## Exercise 3 — Create a custom fixture
+
+```ts
+// tests/fixtures.ts
+import { test as base, expect } from '@playwright/test';
+
+// Simplified inline Page Object for this exercise
+class ExamplePage {
+  constructor(private page: import('@playwright/test').Page) {}
+  readonly heading = this.page.locator('h1');
+  async goto() { await this.page.goto('https://example.com'); }
+}
+
+type MyFixtures = { examplePage: ExamplePage };
+
+export const test = base.extend<MyFixtures>({
+  examplePage: async ({ page }, use) => {
+    const ep = new ExamplePage(page);
+    await ep.goto();
+    await use(ep);
+  },
+});
+
+export { expect };
+```
+
+```ts
+// tests/custom-fixture.spec.ts
+import { test, expect } from './fixtures';
+
+test('heading is visible via custom fixture', async ({ examplePage }) => {
+  await expect(examplePage.heading).toBeVisible();
+  await expect(examplePage.heading).toHaveText('Example Domain');
+});
+```
+
+**Explanation:** `test.extend()` merges new fixture definitions with the built-in ones. Inside the fixture function, call `use(value)` to provide the fixture to the test and optionally run teardown code after `use` returns. The test file imports `test` from `./fixtures` instead of `@playwright/test`, gaining access to the custom fixture while keeping the built-in ones.
+
+---
+
+## Exercise 4 — Organise tests with `test.describe`
+
+```ts
+// tests/organised.spec.ts
+import { test, expect } from '@playwright/test';
+
+test.describe('API', () => {
+  test('GET /posts/1 returns 200', async ({ request }) => {
+    const response = await request.get('https://jsonplaceholder.typicode.com/posts/1');
+    expect(response.status()).toBe(200);
+  });
+});
+
+test.describe('UI', () => {
+  test('example.com has correct title', async ({ page }) => {
+    await page.goto('https://example.com');
+    await expect(page).toHaveTitle('Example Domain');
+  });
+});
+```
+
+**Explanation:** When you run this file the terminal output shows:
+```
+API > GET /posts/1 returns 200
+UI > example.com has correct title
+```
+The group prefix makes it immediately clear which layer is being tested without reading the full test title. In larger suites with dozens of tests per file this is invaluable for navigating output.
+
+---
+
+## Exercise 5 — Tag tests and filter with `--grep`
+
+```ts
+// tests/organised.spec.ts
+import { test, expect } from '@playwright/test';
+
+test.describe('API', () => {
+  test('GET /posts/1 returns 200 @smoke', { tag: '@smoke' }, async ({ request }) => {
+    const response = await request.get('https://jsonplaceholder.typicode.com/posts/1');
+    expect(response.status()).toBe(200);
+  });
+});
+
+test.describe('UI', () => {
+  test('example.com has correct title @ui', { tag: '@ui' }, async ({ page }) => {
+    await page.goto('https://example.com');
+    await expect(page).toHaveTitle('Example Domain');
+  });
+});
+```
+
+Run only smoke tests:
+
+```bash
+npx playwright test --grep @smoke
+```
+
+**Explanation:** The `tag` option (Playwright 1.42+) is the canonical way to add tags — it appears in reports and is queryable with `--grep`. The `@smoke` naming convention is a community standard: smoke tests are fast, critical tests run on every deployment. Running `--grep @smoke` filters the suite to only matching tests, dramatically reducing CI runtime for quick feedback loops.
+
+---
+
+## Exercise 6 — Nested `test.describe`
+
+```ts
+import { test, expect } from '@playwright/test';
+
+test.describe('Products', () => {
+  test.describe('Search', () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto('https://practicesoftwaretesting.com');
+    });
+
+    test('finds results for "Hammer"', async ({ page }) => {
+      await page.getByPlaceholder('Search').fill('Hammer');
+      await page.getByPlaceholder('Search').press('Enter');
+      await expect(page.locator('[data-test="product-name"]').first()).toBeVisible();
+    });
+
+    test('finds results for "Pliers"', async ({ page }) => {
+      await page.getByPlaceholder('Search').fill('Pliers');
+      await page.getByPlaceholder('Search').press('Enter');
+      await expect(page.locator('[data-test="product-name"]').first()).toBeVisible();
+    });
+  });
+});
+```
+
+Terminal output:
+```
+Products > Search > finds results for "Hammer"
+Products > Search > finds results for "Pliers"
+```
+
+**Explanation:** `beforeEach` in a nested `describe` only applies to tests within that nested block, not the outer one. Nesting creates a hierarchy that mirrors the application structure — `Products > Search` tells you both the feature area and the specific behaviour being tested. This makes large test suites much easier to navigate.
+
+---
+
+## Exercise 7 — Skip a test conditionally
+
+```ts
+import { test, expect } from '@playwright/test';
+
+test('Chromium-only test', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'This test runs on Chromium only');
+
+  await page.goto('https://example.com');
+  await expect(page).toHaveTitle('Example Domain');
+});
+```
+
+Run on multiple browsers:
+
+```bash
+npx playwright test --project=chromium --project=firefox --project=webkit
+```
+
+**Explanation:** `test.skip(condition, reason)` skips the test when the condition is `true`. The `browserName` fixture contains the name of the current browser (`"chromium"`, `"firefox"`, or `"webkit"`). When running on Firefox or WebKit the test is marked as skipped in the report with the provided reason message. This is useful for browser-specific behaviour that has not yet been implemented cross-browser, or for features only available in certain engines.
