@@ -119,25 +119,6 @@ export default defineConfig({
   run: npx playwright test
   env:
     BASE_URL: https://staging.example.com
-    API_KEY: ${{ secrets.API_KEY }}
-```
-
-`${{ secrets.API_KEY }}` reads from the repository's **Secrets** (Settings → Secrets and variables → Actions). Secret values are masked in logs.
-
-### Reading Variables in Tests
-
-```ts
-import { test, expect } from '@playwright/test';
-
-test('API key is available', async ({ request }) => {
-  const apiKey = process.env.API_KEY;
-  expect(apiKey).toBeDefined();
-
-  const response = await request.get('/protected-endpoint', {
-    headers: { Authorization: `Bearer ${apiKey}` },
-  });
-  expect(response.status()).toBe(200);
-});
 ```
 
 ### Using a `.env` File Locally
@@ -146,7 +127,7 @@ For local development, use a `.env` file with [dotenv](https://www.npmjs.com/pac
 
 ```bash
 # .env  (add to .gitignore!)
-BASE_URL=http://localhost:3000
+BASE_URL=http://localhost:8081
 API_KEY=my-local-dev-key
 ```
 
@@ -159,10 +140,63 @@ dotenv.config();
 
 export default defineConfig({
   use: {
-    baseURL: process.env.BASE_URL ?? 'https://example.com',
+    baseURL: process.env.BASE_URL ?? 'http://localhost:8081',
   },
 });
 ```
+
+### Using Multiple `.env` Files per Environment
+
+In real projects you often target different environments (local, staging, production) without changing any test or config code. Create one env file per environment, named with the environment as a suffix, and select which file to load via a single `ENV` environment variable.
+
+**Create the env files:**
+
+```bash
+# .env.local  (add to .gitignore!)
+BASE_URL=http://localhost:8081
+
+# .env.staging
+BASE_URL=https://staging.example.com
+
+# .env.test
+BASE_URL=https://test.example.com
+```
+
+**Update `playwright.config.ts` to load the right file:**
+
+```ts
+import { defineConfig } from '@playwright/test';
+import dotenv from 'dotenv';
+import path from 'path';
+
+const env = process.env.ENV ?? 'local';
+dotenv.config({ path: path.resolve(__dirname, `.env.${env}`) });
+
+export default defineConfig({
+  use: {
+    baseURL: process.env.BASE_URL,
+  },
+});
+```
+
+**Run against different environments:**
+
+```bash
+npx playwright test               # uses .env.local (default)
+ENV=staging npx playwright test   # uses .env.staging
+ENV=test npx playwright test      # uses .env.test
+```
+
+**In CI, pass `ENV` as a workflow environment variable:**
+
+```yaml
+- name: Run Playwright tests
+  run: npx playwright test
+  env:
+    ENV: staging
+```
+
+> **Note:** Add any env file that contains credentials or API keys to `.gitignore`. Files with only public URLs (e.g. `.env.staging`) may be committed, but `.env.local` and any file with secrets should always be ignored.
 
 ---
 
@@ -236,32 +270,6 @@ export default defineConfig({
   run: npx playwright test --retries=2
 ```
 
-### Sharding — Running Tests Faster in CI
-
-For large suites, split the tests across multiple parallel CI jobs using **sharding**:
-
-```yaml
-# .github/workflows/playwright.yml
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        shard: [1, 2, 3, 4]   # 4 parallel jobs
-
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - run: npm ci
-      - run: npx playwright install --with-deps
-      - name: Run shard
-        run: npx playwright test --shard=${{ matrix.shard }}/4
-```
-
-Each shard runs roughly a quarter of the tests in parallel, cutting total CI time significantly.
-
 ### Complete Production-Ready Workflow
 
 ```yaml
@@ -303,7 +311,6 @@ jobs:
         env:
           CI: true
           BASE_URL: ${{ vars.BASE_URL }}
-          API_KEY: ${{ secrets.API_KEY }}
 
       - name: Upload report
         uses: actions/upload-artifact@v4
@@ -324,4 +331,3 @@ jobs:
 - Pass environment-specific values (URLs, API keys) via `env:` in the workflow; read secrets with `${{ secrets.NAME }}`.
 - Upload `playwright-report/` as an artifact with `if: always()` so you can inspect failures.
 - Set `retries: 2` in CI via `process.env.CI` to handle flaky tests gracefully.
-- Use **sharding** to split a large suite across multiple parallel CI jobs.

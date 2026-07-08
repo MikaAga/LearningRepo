@@ -1,71 +1,79 @@
 # Module 3: Exercises
 
-## Exercise 1 — Create a Page Object for the User List page
+## Exercise 1 — Create a UserListPage with private locators and an Is method
 
 Create a Page Object class called `UserListPage` in `tests/pages/UserListPage.ts`. It should:
-- Accept a `Page` in its constructor.
+- Accept a `Page` as a `private readonly` constructor parameter.
+- Keep all locators as `private readonly` fields — do not expose them publicly.
 - Expose a `goto()` method that navigates to `http://localhost:8081`.
-- Expose a locator property for the **"Add new user"** button.
-- Expose a `clickAddNewUser()` method.
+- Expose a `clickAddNewUser()` Do method that clicks the **"Add new user"** link.
+- Expose an `isUsersTableVisible()` Is method that returns `true` if `#users-table` is visible.
 
-Write a test that uses this Page Object to navigate to the homepage, call `clickAddNewUser()`, and assert the URL contains `"add-user"`.
-
----
-
-## Exercise 2 — Extend the Page Object with a users table locator
-
-Extend the `UserListPage` from Exercise 1 with:
-- A locator property `usersTable` pointing to the users table.
-- A locator property `userRows` pointing to the table body rows.
-
-Write a test that navigates to the homepage and asserts that `usersTable` is visible.
+Write a test that uses the page object to navigate to the home page and asserts that `isUsersTableVisible()` returns `true`.
 
 ---
 
-## Exercise 3 — Test the navigation from user list to add-user page
+## Exercise 2 — Create a reusable TableComponent
 
-Without using a Page Object, write a test that:
-1. Navigates to `http://localhost:8081`.
-2. Clicks the **"Add new user"** button.
-3. Asserts the URL changes to include `"add-user.html"`.
-4. Asserts the `"Add new user"` heading is visible on the new page.
+Create a `TableComponent` class in `tests/pages/components/TableComponent.ts`. It should:
+- Accept a `Page` and a `tableId: string` in its constructor.
+- Keep all locators `private`.
+- Expose a `getRowCount()` Get method that returns the number of `tbody tr` rows inside the table.
+- Expose an `isTableVisible()` Is method that returns `true` if the table element is visible.
 
----
+Refactor `UserListPage` to remove its own `isUsersTableVisible()` method and instead compose a `TableComponent` instance (using `'users-table'` as the ID), exposed as a `readonly` property called `usersTable`.
 
-## Exercise 4 — Form interaction test
-
-Navigate to `http://localhost:8081/add-user.html`. Fill in the form with the following details:
-- **Name**: `"Jane"`
-- **Surname**: `"Doe"`
-- **Email**: `"jane.doe@example.com"`
-- **Position**: Select `"Test Engineer"` from the dropdown.
-
-Assert that each input reflects the value you entered (use `toHaveValue`).
+Update the test from Exercise 1 to use `userListPage.usersTable.isTableVisible()` and add a second assertion that `userListPage.usersTable.getRowCount()` returns a value greater than or equal to 0.
 
 ---
 
-## Exercise 5 — Wait for the users table to load
+## Exercise 3 — Add a Get method and chain navigation
 
-Navigate to `http://localhost:8081`. The users table is populated by an async API call after the page loads. Write a test that:
-1. Waits for the table body (`#users-table-body`) to contain at least one row, using `.waitFor()` or relying on Playwright's auto-wait via an assertion.
-2. Asserts that the first row in the table is visible.
+Extend `UserListPage` with:
+- A `getUserRowCount()` Get method that returns the number of rows in `#users-table-body`.
+- Update `clickAddNewUser()` to return a new `AddUserPage` instance (create a stub `AddUserPage` class if you haven't already).
 
-If the database is empty, seed a user via the API first (use the `request` fixture to POST to `http://localhost:8080/users`).
-
----
-
-## Exercise 6 — Assert the user list is not empty
-
-Navigate to `http://localhost:8081`. Assert that the users table contains **more than 0** rows. Use `locator.count()` to retrieve the row count and assert it with `expect(count).toBeGreaterThan(0)`.
+Write a test that:
+1. Navigates to the home page.
+2. Calls `getUserRowCount()` and asserts the count is greater than or equal to 0.
+3. Calls `clickAddNewUser()` and stores the returned `AddUserPage`.
+4. Asserts the new page URL contains `"add-user"`.
 
 ---
 
-## Exercise 7 — Create a Page Object for the Add User form
+## Exercise 4 — Create an AddUserPage using a UserFormData interface
 
-Create an `AddUserPage` Page Object in `tests/pages/AddUserPage.ts` for `http://localhost:8081/add-user.html` that exposes:
-- A `goto()` method.
-- A `fillForm(name: string, surname: string, email: string, position: string)` method that fills all fields and selects the position.
-- A `clickCreateUser()` method that clicks the **"Create user"** button.
-- A `validationError` locator pointing to the validation alert.
+Create `AddUserPage` in `tests/pages/AddUserPage.ts`. It should:
+- Export a `UserFormData` interface with fields: `name`, `surname`, `email`, `position`.
+- Keep all locators `private`.
+- Expose a `goto()` method.
+- Expose a `fillForm(data: UserFormData)` Do method that fills all form fields.
+- Expose a `clickCreateUser()` Do method.
+- Expose an `isValidationErrorVisible()` Is method.
 
-Write two tests that use this Page Object: one that fills the form correctly and clicks create, and one that clicks create without filling the form and asserts the validation error is visible.
+Write two tests:
+- One that constructs a `UserFormData` object, calls `fillForm()`, then `clickCreateUser()`.
+- One that calls `clickCreateUser()` without filling the form and asserts `isValidationErrorVisible()` returns `true`.
+
+---
+
+## Exercise 5 — Create a BasePage and refactor both page objects
+
+Create a `BasePage` class in `tests/pages/BasePage.ts` with:
+- A `protected readonly page: Page` field accessible to all subclasses.
+- A `getPageTitle()` Get method that returns the current page `<title>`.
+
+Refactor both `UserListPage` and `AddUserPage` to extend `BasePage` and remove the duplicated `page` field from each.
+
+Write a test that navigates to the home page and uses `getPageTitle()` to assert the title is not an empty string.
+
+---
+
+## Exercise 6 — Chain Do methods across page objects
+
+Write a single test that chains Do methods to walk through a full user creation flow:
+1. Create a `UserListPage`, call `goto()`, then `clickAddNewUser()` to get an `AddUserPage`.
+2. Construct a `UserFormData` object and call `fillForm()`, then `clickCreateUser()`.
+3. Assert that after submission the URL returns to the user list page.
+
+All locators must remain `private`. All assertions must stay in the test file.

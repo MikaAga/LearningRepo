@@ -40,29 +40,33 @@ test('Add a user via the form and verify it appears in the table', async ({ page
 ```ts
 import { test, expect } from '@playwright/test';
 import { ViewUserPage } from './pages/ViewUserPage';
+import { UserApiService } from './services/UserApiService';
+import { User } from './models/User';
 
 test.describe('View user details', () => {
-  let userId: number;
+  let userService: UserApiService;
+  let userId: string;
 
-  test.afterEach(async ({ request }) => {
+  test.beforeEach(async ({ request }) => {
+    userService = new UserApiService(request);
+  });
+
+  test.afterEach(async () => {
     if (userId) {
-      await request.delete(`http://localhost:8080/users/${userId}`);
-      userId = 0;
+      await userService.delete(userId);
+      userId = '';
     }
   });
 
-  test('User details page shows correct data', async ({ page, request }) => {
-    const response = await request.post('http://localhost:8080/users', {
-      data: {
-        name: 'Bob',
-        surname: 'Jones',
-        email: 'bob.jones@example.com',
-        position: 'Senior Test Engineer',
-      },
-    });
-    expect(response.status()).toBe(202);
-    const body = await response.json();
-    userId = body.id;
+  test('User details page shows correct data', async ({ page }) => {
+    const userData: Omit<User, 'id'> = {
+      name: 'Bob',
+      surname: 'Jones',
+      email: 'bob.jones@example.com',
+      position: 'Senior Test Engineer',
+    };
+    const user = await userService.create(userData);
+    userId = user.id!;
 
     const viewUserPage = new ViewUserPage(page);
     await viewUserPage.goto(userId);
@@ -73,7 +77,7 @@ test.describe('View user details', () => {
 });
 ```
 
-**Explanation:** `ViewUserPage.goto(userId)` constructs the correct URL with the query parameter, removing that detail from the test. Asserting against `viewUserPage.tableBody` (a named `Locator` property) is more expressive than `page.locator('#view-user-table-body')` inline — the property name describes *what* is being asserted, not *how* to find it.
+**Explanation:** `UserApiService.create()` encapsulates the POST request — the test body contains no raw HTTP calls. Storing the service in the `describe` scope and assigning it in `beforeEach` means `afterEach` can call `userService.delete(userId)` without requesting the `request` fixture again; Playwright reuses the same fixture instance across `beforeEach`, the test, and `afterEach` within a single test run. `ViewUserPage.goto(userId)` constructs the correct URL, and asserting against `viewUserPage.tableBody` describes *what* is being checked rather than *how* to locate it.
 
 ---
 
@@ -82,36 +86,38 @@ test.describe('View user details', () => {
 ```ts
 import { test, expect } from '@playwright/test';
 import { UpdateUserPage } from './pages/UpdateUserPage';
-import { UserListPage } from './pages/UserListPage';
+import { UserApiService } from './services/UserApiService';
+import { User } from './models/User';
 
 test.describe('Edit user', () => {
-  let userId: number;
+  let userService: UserApiService;
+  let userId: string;
 
-  test.afterEach(async ({ request }) => {
+  test.beforeEach(async ({ request }) => {
+    userService = new UserApiService(request);
+  });
+
+  test.afterEach(async () => {
     if (userId) {
-      await request.delete(`http://localhost:8080/users/${userId}`);
-      userId = 0;
+      await userService.delete(userId);
+      userId = '';
     }
   });
 
-  test('Update a user name via the edit form', async ({ page, request }) => {
-    const response = await request.post('http://localhost:8080/users', {
-      data: {
-        name: 'Carol',
-        surname: 'White',
-        email: 'carol.white@example.com',
-        position: 'Junior Engineer',
-      },
-    });
-    const body = await response.json();
-    userId = body.id;
+  test('Update a user name via the edit form', async ({ page }) => {
+    const userData: Omit<User, 'id'> = {
+      name: 'Carol',
+      surname: 'White',
+      email: 'carol.white@example.com',
+      position: 'Junior Engineer',
+    };
+    const user = await userService.create(userData);
+    userId = user.id!;
 
     const updateUserPage = new UpdateUserPage(page);
-    const userListPage = new UserListPage(page);
-
     await updateUserPage.goto(userId);
     await updateUserPage.setName('Caroline');
-    await updateUserPage.submit();
+    const userListPage = await updateUserPage.submit();
 
     await expect(page).toHaveURL(/index\.html/);
     await expect(userListPage.tableBody).toContainText('Caroline');
@@ -119,7 +125,7 @@ test.describe('Edit user', () => {
 });
 ```
 
-**Explanation:** `UpdateUserPage.setName()` internally calls `clear()` then `fill()`, so the test never needs to think about clearing the pre-populated field. `UpdateUserPage.goto(userId)` builds the URL — the test body only expresses intent: navigate to the edit form for this user, change the name, submit. The Page Objects own the *how*.
+**Explanation:** `UpdateUserPage.setName()` internally calls `clear()` then `fill()`, so the test never needs to think about clearing the pre-populated field. `updateUserPage.submit()` follows Rule 3 — it returns the `UserListPage` the user is redirected to, removing the need to declare it upfront. `UpdateUserPage.goto(userId)` builds the URL — the test body only expresses intent. Cleanup uses `userService.delete(userId)` in `afterEach` without a `{ request }` parameter — the service instance stored from `beforeEach` holds a reference to the same fixture.
 
 ---
 
@@ -128,27 +134,28 @@ test.describe('Edit user', () => {
 ```ts
 import { test, expect } from '@playwright/test';
 import { UserListPage } from './pages/UserListPage';
+import { UserApiService } from './services/UserApiService';
+import { User } from './models/User';
 
 test('Remove a user via the UI', async ({ page, request }) => {
-  const response = await request.post('http://localhost:8080/users', {
-    data: {
-      name: 'Dan',
-      surname: 'Evans',
-      email: 'dan.evans@example.com',
-      position: 'Lead Developer',
-    },
-  });
-  const { id } = await response.json();
+  const userService = new UserApiService(request);
+  const userData: Omit<User, 'id'> = {
+    name: 'Dan',
+    surname: 'Evans',
+    email: 'dan.evans@example.com',
+    position: 'Lead Developer',
+  };
+  const user = await userService.create(userData);
 
   const userListPage = new UserListPage(page);
   await userListPage.goto();
-  await userListPage.removeUser('dan.evans@example.com');
+  await userListPage.removeUser(user.email);
 
-  await expect(userListPage.tableBody).not.toContainText('dan.evans@example.com');
+  await expect(userListPage.tableBody).not.toContainText(user.email);
 });
 ```
 
-**Explanation:** `UserListPage.removeUser(email)` locates the correct row by email and clicks the **Remove user** button in one call. No cleanup hook is needed — the deletion happens inside the test. `not.toContainText` waits and retries until the DOM update from the delete API call propagates.
+**Explanation:** `UserApiService.create()` replaces the raw `request.post()` call. The returned `User` object's `email` property is used directly in `removeUser()` and the assertion, rather than repeating the string literal — if the email changes, only the `create` call needs updating. `UserListPage.removeUser(email)` locates the correct row and clicks the **Remove user** button in one call. No cleanup hook is needed — the deletion happens inside the test itself.
 
 ---
 
@@ -157,19 +164,22 @@ test('Remove a user via the UI', async ({ page, request }) => {
 ```ts
 import { test, expect } from '@playwright/test';
 import { AddProjectPage } from './pages/AddProjectPage';
-import { ProjectListPage } from './pages/ProjectListPage';
+import { ProjectApiService } from './services/ProjectApiService';
+import { Project } from './models/Project';
 
 test.describe('Add project', () => {
+  let projectService: ProjectApiService;
   let projectName: string;
 
-  test.afterEach(async ({ request }) => {
+  test.beforeEach(async ({ request }) => {
+    projectService = new ProjectApiService(request);
+  });
+
+  test.afterEach(async () => {
     if (projectName) {
-      const res = await request.get('http://localhost:8080/projects');
-      const projects: any[] = await res.json();
+      const projects: Project[] = await projectService.getAll();
       const project = projects.find(p => p.name === projectName);
-      if (project) {
-        await request.delete(`http://localhost:8080/projects/${project.id}`);
-      }
+      if (project?.id) await projectService.delete(project.id);
       projectName = '';
     }
   });
@@ -178,15 +188,13 @@ test.describe('Add project', () => {
     projectName = 'Alpha Project';
 
     const addProjectPage = new AddProjectPage(page);
-    const projectListPage = new ProjectListPage(page);
-
     await addProjectPage.goto();
     await addProjectPage.fillForm({
       name: projectName,
       description: 'First automated project',
       ownerIndex: 1,
     });
-    await addProjectPage.submit();
+    const projectListPage = await addProjectPage.submit();
 
     await expect(page).toHaveURL(/projects\.html/);
     await expect(projectListPage.tableBody).toContainText(projectName);
@@ -194,7 +202,7 @@ test.describe('Add project', () => {
 });
 ```
 
-**Explanation:** `AddProjectPage.fillForm()` handles the name, description, and owner selection in one call. Passing `ownerIndex: 1` selects the first real owner from the dropdown without needing to know their name. The `afterEach` fetches all projects and locates the one by name to get its `id` for deletion, since the UI does not expose the `id` directly.
+**Explanation:** `AddProjectPage.fillForm()` handles the name, description, and owner selection in one call. `addProjectPage.submit()` follows Rule 3 — it returns the `ProjectListPage` the user is redirected to after submission, so there is no need to declare it upfront. The `afterEach` uses `projectService.getAll()` to locate the project by name and delete it — since the project was created through the UI, no `id` is available directly from the test. The `afterEach` does not need `{ request }` because the `projectService` stored in `beforeEach` is already in scope.
 
 ---
 
@@ -203,28 +211,32 @@ test.describe('Add project', () => {
 ```ts
 import { test, expect } from '@playwright/test';
 import { ViewProjectPage } from './pages/ViewProjectPage';
+import { ProjectApiService } from './services/ProjectApiService';
+import { Project } from './models/Project';
 
 test.describe('View project details', () => {
+  let projectService: ProjectApiService;
   let projectId: number;
 
-  test.afterEach(async ({ request }) => {
+  test.beforeEach(async ({ request }) => {
+    projectService = new ProjectApiService(request);
+  });
+
+  test.afterEach(async () => {
     if (projectId) {
-      await request.delete(`http://localhost:8080/projects/${projectId}`);
+      await projectService.delete(projectId);
       projectId = 0;
     }
   });
 
-  test('Project details page shows correct data', async ({ page, request }) => {
-    const response = await request.post('http://localhost:8080/projects', {
-      data: {
-        name: 'Beta Project',
-        description: 'A project for testing',
-        owner_id: 1,
-      },
-    });
-    expect(response.status()).toBe(202);
-    const body = await response.json();
-    projectId = body.id;
+  test('Project details page shows correct data', async ({ page }) => {
+    const projectData: Omit<Project, 'id'> = {
+      name: 'Beta Project',
+      description: 'A project for testing',
+      owner_id: 1,
+    };
+    const project = await projectService.create(projectData);
+    projectId = project.id!;
 
     const viewProjectPage = new ViewProjectPage(page);
     await viewProjectPage.goto(projectId);
@@ -235,7 +247,7 @@ test.describe('View project details', () => {
 });
 ```
 
-**Explanation:** Mirrors Exercise 2 for projects. `ViewProjectPage.goto(projectId)` constructs the correct URL and navigates; the test then asserts against the named `tableBody` locator. The test is focused solely on verifying what the details page shows — no page-specific implementation details leak into the test body.
+**Explanation:** Mirrors Exercise 2 for projects. `ProjectApiService.create()` encapsulates the POST — the test contains no raw HTTP calls. `ViewProjectPage.goto(projectId)` constructs the correct URL; the test then asserts against the named `tableBody` locator. The test is focused solely on verifying what the details page shows — no page-specific implementation details leak into the test body.
 
 ---
 
@@ -244,35 +256,37 @@ test.describe('View project details', () => {
 ```ts
 import { test, expect } from '@playwright/test';
 import { UpdateProjectPage } from './pages/UpdateProjectPage';
-import { ProjectListPage } from './pages/ProjectListPage';
+import { ProjectApiService } from './services/ProjectApiService';
+import { Project } from './models/Project';
 
 test.describe('Edit project', () => {
+  let projectService: ProjectApiService;
   let projectId: number;
 
-  test.afterEach(async ({ request }) => {
+  test.beforeEach(async ({ request }) => {
+    projectService = new ProjectApiService(request);
+  });
+
+  test.afterEach(async () => {
     if (projectId) {
-      await request.delete(`http://localhost:8080/projects/${projectId}`);
+      await projectService.delete(projectId);
       projectId = 0;
     }
   });
 
-  test('Update a project name via the edit form', async ({ page, request }) => {
-    const response = await request.post('http://localhost:8080/projects', {
-      data: {
-        name: 'Gamma Project',
-        description: 'Will be renamed',
-        owner_id: 1,
-      },
-    });
-    const body = await response.json();
-    projectId = body.id;
+  test('Update a project name via the edit form', async ({ page }) => {
+    const projectData: Omit<Project, 'id'> = {
+      name: 'Gamma Project',
+      description: 'Will be renamed',
+      owner_id: 1,
+    };
+    const project = await projectService.create(projectData);
+    projectId = project.id!;
 
     const updateProjectPage = new UpdateProjectPage(page);
-    const projectListPage = new ProjectListPage(page);
-
     await updateProjectPage.goto(projectId);
     await updateProjectPage.setName('Gamma Project Renamed');
-    await updateProjectPage.submit();
+    const projectListPage = await updateProjectPage.submit();
 
     await expect(page).toHaveURL(/projects\.html/);
     await expect(projectListPage.tableBody).toContainText('Gamma Project Renamed');
@@ -280,7 +294,7 @@ test.describe('Edit project', () => {
 });
 ```
 
-**Explanation:** Identical pattern to Exercise 3 applied to projects. `UpdateProjectPage.setName()` clears the existing value and fills the new one. `UpdateProjectPage.goto(projectId)` builds the URL with the query parameter. The test reads as a series of intent-driven steps with no DOM selector strings.
+**Explanation:** `ProjectApiService.create()` replaces the raw POST. `updateProjectPage.submit()` follows Rule 3 — it returns the `ProjectListPage` the user is redirected to, so there is no need to declare it upfront. `UpdateProjectPage.goto(projectId)` builds the URL with the query parameter. The test reads as a series of intent-driven steps with no DOM selector strings and no raw HTTP calls.
 
 ---
 
@@ -289,26 +303,27 @@ test.describe('Edit project', () => {
 ```ts
 import { test, expect } from '@playwright/test';
 import { ProjectListPage } from './pages/ProjectListPage';
+import { ProjectApiService } from './services/ProjectApiService';
+import { Project } from './models/Project';
 
 test('Remove a project via the UI', async ({ page, request }) => {
-  const response = await request.post('http://localhost:8080/projects', {
-    data: {
-      name: 'Delta Project',
-      description: 'To be removed',
-      owner_id: 1,
-    },
-  });
-  const { id } = await response.json();
+  const projectService = new ProjectApiService(request);
+  const projectData: Omit<Project, 'id'> = {
+    name: 'Delta Project',
+    description: 'To be removed',
+    owner_id: 1,
+  };
+  const project = await projectService.create(projectData);
 
   const projectListPage = new ProjectListPage(page);
   await projectListPage.goto();
-  await projectListPage.removeProject('Delta Project');
+  await projectListPage.removeProject(project.name);
 
-  await expect(projectListPage.tableBody).not.toContainText('Delta Project');
+  await expect(projectListPage.tableBody).not.toContainText(project.name);
 });
 ```
 
-**Explanation:** Mirrors Exercise 4. `ProjectListPage.removeProject(name)` locates the correct row by project name and clicks **Remove project**. No cleanup hook is needed because the UI action itself deletes the record.
+**Explanation:** Mirrors Exercise 4. `ProjectApiService.create()` replaces the raw POST — the returned `Project` object's `name` is used directly in `removeProject()` and the assertion, avoiding repeated string literals. `ProjectListPage.removeProject(name)` locates the correct row and clicks **Remove project**. No cleanup hook is needed because the UI action itself deletes the record.
 
 ---
 
@@ -317,31 +332,24 @@ test('Remove a project via the UI', async ({ page, request }) => {
 ```ts
 import { test, expect } from '@playwright/test';
 import { AddUserPage } from './pages/AddUserPage';
-import { UserListPage } from './pages/UserListPage';
-import { ViewUserPage } from './pages/ViewUserPage';
-import { UpdateUserPage } from './pages/UpdateUserPage';
 
 test('Full user lifecycle: create, view, edit, delete', async ({ page }) => {
   const email = `lifecycle.${Date.now()}@example.com`;
 
-  const addUserPage = new AddUserPage(page);
-  const userListPage = new UserListPage(page);
-  const viewUserPage = new ViewUserPage(page);
-  const updateUserPage = new UpdateUserPage(page);
-
   // Create
+  const addUserPage = new AddUserPage(page);
   await addUserPage.goto();
   await addUserPage.fillForm({ name: 'Eve', surname: 'Taylor', email, position: 'Business Analyst' });
-  await addUserPage.submit();
+  const userListPage = await addUserPage.submit();
   await expect(page).toHaveURL(/index\.html/);
   await expect(userListPage.tableBody).toContainText(email);
 
   // View
-  await userListPage.viewUser(email);
+  const viewUserPage = await userListPage.viewUser(email);
   await expect(viewUserPage.tableBody).toContainText('Eve Taylor');
 
   // Edit
-  await viewUserPage.clickUpdateUser();
+  const updateUserPage = await viewUserPage.clickUpdateUser();
   await updateUserPage.setName('Evelyn');
   await updateUserPage.submit();
   await expect(page).toHaveURL(/index\.html/);
@@ -353,7 +361,7 @@ test('Full user lifecycle: create, view, edit, delete', async ({ page }) => {
 });
 ```
 
-**Explanation:** Each step of the lifecycle maps to a single expressive method call: `userListPage.viewUser(email)`, `viewUserPage.clickUpdateUser()`, `updateUserPage.setName('Evelyn')`, `userListPage.removeUser(email)`. The test reads like a user story. `Date.now()` in the email guarantees uniqueness across parallel runs. The `email` variable (which does not change) is used to locate the row for both the view and the final delete step.
+**Explanation:** Each Do method returns the Page Object the user lands on (Rule 3) — `addUserPage.submit()` returns `UserListPage`, `userListPage.viewUser(email)` returns `ViewUserPage`, and `viewUserPage.clickUpdateUser()` returns `UpdateUserPage`. No Page Objects are declared upfront; each is captured from the previous Do method. After `updateUserPage.submit()`, `userListPage` (captured in the Create step) is still valid because all Page Objects share the same underlying `page` instance — navigating back to the list does not invalidate the reference. `Date.now()` in the email guarantees uniqueness across parallel runs.
 
 ---
 
@@ -362,32 +370,25 @@ test('Full user lifecycle: create, view, edit, delete', async ({ page }) => {
 ```ts
 import { test, expect } from '@playwright/test';
 import { AddProjectPage } from './pages/AddProjectPage';
-import { ProjectListPage } from './pages/ProjectListPage';
-import { ViewProjectPage } from './pages/ViewProjectPage';
-import { UpdateProjectPage } from './pages/UpdateProjectPage';
 
 test('Full project lifecycle: create, view, edit, delete', async ({ page }) => {
   const projectName = `Lifecycle Project ${Date.now()}`;
   const updatedName = `${projectName} Updated`;
 
-  const addProjectPage = new AddProjectPage(page);
-  const projectListPage = new ProjectListPage(page);
-  const viewProjectPage = new ViewProjectPage(page);
-  const updateProjectPage = new UpdateProjectPage(page);
-
   // Create
+  const addProjectPage = new AddProjectPage(page);
   await addProjectPage.goto();
   await addProjectPage.fillForm({ name: projectName, description: 'E2E lifecycle test', ownerIndex: 1 });
-  await addProjectPage.submit();
+  const projectListPage = await addProjectPage.submit();
   await expect(page).toHaveURL(/projects\.html/);
   await expect(projectListPage.tableBody).toContainText(projectName);
 
   // View
-  await projectListPage.viewProject(projectName);
+  const viewProjectPage = await projectListPage.viewProject(projectName);
   await expect(viewProjectPage.tableBody).toContainText(projectName);
 
   // Edit
-  await viewProjectPage.clickUpdateProject();
+  const updateProjectPage = await viewProjectPage.clickUpdateProject();
   await updateProjectPage.setName(updatedName);
   await updateProjectPage.submit();
   await expect(page).toHaveURL(/projects\.html/);
@@ -399,7 +400,7 @@ test('Full project lifecycle: create, view, edit, delete', async ({ page }) => {
 });
 ```
 
-**Explanation:** After the edit, the project name has changed to `updatedName`. The `removeProject()` call uses `updatedName` so it locates the correct row. Storing both names in clearly-named variables makes this relationship explicit. The Page Objects mean the test body contains zero raw selectors.
+**Explanation:** Mirrors Exercise 9 for projects. Each Do method returns the Page Object the user lands on (Rule 3) — `addProjectPage.submit()` returns `ProjectListPage`, `projectListPage.viewProject(name)` returns `ViewProjectPage`, and `viewProjectPage.clickUpdateProject()` returns `UpdateProjectPage`. No Page Objects are declared upfront. After `updateProjectPage.submit()`, `projectListPage` (from the Create step) remains valid since all Page Objects share the same `page` instance. After the edit, the project name has changed to `updatedName`; `removeProject()` uses it to locate the correct row.
 
 ---
 
@@ -408,34 +409,35 @@ test('Full project lifecycle: create, view, edit, delete', async ({ page }) => {
 ```ts
 import { test, expect } from '@playwright/test';
 import { AddProjectPage } from './pages/AddProjectPage';
-import { ProjectListPage } from './pages/ProjectListPage';
+import { UserApiService } from './services/UserApiService';
+import { ProjectApiService } from './services/ProjectApiService';
+import { User } from './models/User';
+import { Project } from './models/Project';
 
 test('Create a user and assign them as owner of a new project', async ({ page, request }) => {
+  const userService = new UserApiService(request);
+  const projectService = new ProjectApiService(request);
   const email = `owner.${Date.now()}@example.com`;
 
-  // Create user via API
-  const userRes = await request.post('http://localhost:8080/users', {
-    data: {
-      name: 'Frank',
-      surname: 'Miller',
-      email,
-      position: 'Lead Developer',
-    },
-  });
-  expect(userRes.status()).toBe(202);
-  const { id: userId } = await userRes.json();
+  // Create user via service
+  const userData: Omit<User, 'id'> = {
+    name: 'Frank',
+    surname: 'Miller',
+    email,
+    position: 'Lead Developer',
+  };
+  const user = await userService.create(userData);
+  const userId = user.id!;
 
   // Create project via UI, selecting the user as owner
   const addProjectPage = new AddProjectPage(page);
-  const projectListPage = new ProjectListPage(page);
-
   await addProjectPage.goto();
   await addProjectPage.fillForm({
     name: 'Omega Project',
     description: 'Cross-feature E2E test',
     ownerId: userId,
   });
-  await addProjectPage.submit();
+  const projectListPage = await addProjectPage.submit();
 
   await expect(page).toHaveURL(/projects\.html/);
 
@@ -443,17 +445,14 @@ test('Create a user and assign them as owner of a new project', async ({ page, r
   await expect(projectRow).toBeVisible();
   await expect(projectRow).toContainText('Frank Miller');
 
-  // Clean up: delete project then user
-  const projectsRes = await request.get('http://localhost:8080/projects');
-  const projects: any[] = await projectsRes.json();
+  // Clean up: find project by name via service, delete it, then delete the user
+  const projects: Project[] = await projectService.getAll();
   const created = projects.find(p => p.name === 'Omega Project');
-  if (created) {
-    await request.delete(`http://localhost:8080/projects/${created.id}`);
-  }
-  await request.delete(`http://localhost:8080/users/${userId}`);
+  if (created?.id) await projectService.delete(created.id);
+  await userService.delete(userId);
 });
 ```
 
-**Explanation:** The user is created via the API to keep the test focused on ownership assignment. `AddProjectPage.fillForm({ ownerId: userId })` passes the numeric ID directly to `selectOption({ value: String(userId) })` inside the Page Object — the test never constructs that value itself. `ProjectListPage.getProjectRow('Omega Project')` returns a scoped locator for the row, which is then asserted for visibility and text content. Cleanup deletes the project before the user to respect any foreign key constraints the database may enforce.
+**Explanation:** Both services are instantiated at the top of the test. `userService.create()` returns a typed `User`. `addProjectPage.submit()` follows Rule 3 — it returns the `ProjectListPage` the user lands on after submission, so there is no need to declare it upfront. `projectListPage.getProjectRow('Omega Project')` returns a scoped locator asserted for visibility and owner text. Cleanup uses `projectService.getAll()` to locate the project by name (no `id` was captured from the UI submission), deletes the project before the user to respect foreign key constraints.
 
 

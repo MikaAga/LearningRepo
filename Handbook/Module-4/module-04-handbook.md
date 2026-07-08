@@ -55,7 +55,9 @@ const apiContext = await request.newContext({
 | `PUT` | Replace an existing resource |
 | `DELETE` | Remove a resource |
 
-We will use [JSONPlaceholder](https://jsonplaceholder.typicode.com) — a free public fake REST API — for all examples.
+We will use [JSONPlaceholder](https://jsonplaceholder.typicode.com) — a free public fake REST API — for all examples. 
+
+**PLEASE NOTE:** In the exercises we are going to use API of the Test Application.
 
 ### GET Request
 
@@ -249,9 +251,202 @@ const response = await request.get('/todos/1'); // relative URL
 
 ---
 
+## 5. Typing API Responses with Data Models
+
+### Theory
+
+When you call `response.json()`, Playwright returns `any` by default. Working with untyped data means TypeScript cannot catch typos in property names and your IDE offers no autocomplete.
+
+By defining a TypeScript **interface** that matches the API response shape you get:
+- **Type safety** — the compiler catches mistakes like `user.eamil` instead of `user.email`.
+- **Autocomplete** — your IDE knows what properties are available.
+- **Self-documenting tests** — the interface makes the expected data structure explicit.
+
+The same interface can be used both to type the **response** you read and to construct the **request body** you send.
+
+### Defining a Data Model
+
+```ts
+// tests/models/User.ts
+export interface User {
+  id?: string;       // optional — not present on outgoing create requests
+  name: string;
+  surname: string;
+  email: string;
+  position: string;
+}
+```
+
+### Typing a GET Response
+
+Cast the parsed JSON to your interface with `as`. TypeScript will then enforce property access throughout the test.
+
+```ts
+import { test, expect } from '@playwright/test';
+import { User } from './models/User';
+
+test('GET /users returns typed users', async ({ request }) => {
+  const response = await request.get('http://localhost:8080/users');
+  const users = await response.json() as User[];
+
+  expect(users.length).toBeGreaterThan(0);
+
+  // TypeScript now knows every element is a User
+  const first: User = users[0];
+  expect(first.email).toContain('@');
+  expect(first.name).toBeDefined();
+});
+```
+
+### Using a Data Model as a Request Body
+
+Pass a typed object directly to the `data` option — Playwright serialises it to JSON automatically.
+
+```ts
+import { test, expect } from '@playwright/test';
+import { User } from './models/User';
+
+test('POST /users using a typed User object', async ({ request }) => {
+  const newUser: User = {
+    name: 'Jane',
+    surname: 'Doe',
+    email: 'jane.doe@example.com',
+    position: 'Test Engineer',
+  };
+
+  const response = await request.post('http://localhost:8080/users', {
+    data: newUser,   // typed object — no risk of sending the wrong shape
+  });
+
+  expect(response.status()).toBe(201);
+
+  const created = await response.json() as User;
+  expect(created.id).toBeDefined();       // server assigned an id
+  expect(created.email).toBe(newUser.email);
+});
+```
+
+**Why this matters:** If the `User` interface changes (e.g. `position` is renamed to `role`), TypeScript will report a compile error on every test that constructs a `User` object — giving you a checklist of all the places that need updating, rather than silent runtime failures.
+
+### Typing a Single Resource Response
+
+```ts
+test('GET /users/{id} returns a typed User', async ({ request }) => {
+  // First create a user so we have a valid id
+  const created = await (await request.post('http://localhost:8080/users', {
+    data: { name: 'Tom', surname: 'Smith', email: 'tom@example.com', position: 'Developer' },
+  })).json() as User;
+
+  const response = await request.get(`http://localhost:8080/users/${created.id}`);
+  const user = await response.json() as User;
+
+  expect(user.id).toBe(created.id);
+  expect(user.email).toBe('tom@example.com');
+});
+```
+
+---
+
+## 6. API Service Classes
+
+### Theory
+
+Just as the Page Object Model encapsulates UI interactions behind reusable methods, you can apply the same principle to API calls with **API service classes**. Each service class owns all the HTTP interactions for one resource or domain area.
+
+**Benefits:**
+- **Single source of truth** — the base URL and endpoint paths live in one place. If the API changes, you update one file.
+- **Reusable across tests** — any test that needs to create a user calls `userApiService.create(user)` instead of repeating the raw `request.post(...)` call.
+- **Cleaner tests** — tests describe *what* is being verified, not *how* the HTTP call is constructed.
+
+### Creating a `UserApiService`
+
+Place service classes in a dedicated folder, e.g. `tests/services/`:
+
+```ts
+// tests/services/UserApiService.ts
+import { APIRequestContext } from '@playwright/test';
+import { User } from '../models/User';
+
+export class UserApiService {
+  private readonly baseUrl = 'http://localhost:8080/users';
+
+  constructor(private readonly request: APIRequestContext) {}
+
+  async getAll(): Promise<User[]> {
+    const response = await this.request.get(this.baseUrl);
+    return (await response.json()) as User[];
+  }
+
+  async getById(id: string): Promise<User> {
+    const response = await this.request.get(`${this.baseUrl}/${id}`);
+    return (await response.json()) as User;
+  }
+
+  async create(user: Omit<User, 'id'>): Promise<User> {
+    const response = await this.request.post(this.baseUrl, { data: user });
+    return (await response.json()) as User;
+  }
+
+  async delete(id: string): Promise<void> {
+    await this.request.delete(`${this.baseUrl}/${id}`);
+  }
+}
+```
+
+`Omit<User, 'id'>` removes the `id` field from the type, reflecting that `id` is assigned by the server and should not be sent in a create request.
+
+### Using the Service in Tests
+
+Instantiate the service inside `beforeEach` by passing the `request` fixture, then use its methods throughout the test:
+
+```ts
+// tests/users.api.spec.ts
+import { test, expect } from '@playwright/test';
+import { UserApiService } from './services/UserApiService';
+import { User } from './models/User';
+
+test.describe('Users API', () => {
+  let userService: UserApiService;
+
+  test.beforeEach(async ({ request }) => {
+    userService = new UserApiService(request);
+  });
+
+  test('GET /users returns a list of users', async () => {
+    const users = await userService.getAll();
+
+    expect(users.length).toBeGreaterThan(0);
+    expect(users[0].email).toContain('@');
+  });
+
+  test('POST /users creates a new user', async () => {
+    const newUser: Omit<User, 'id'> = {
+      name: 'Jane',
+      surname: 'Doe',
+      email: `jane.${Date.now()}@example.com`,
+      position: 'QA Engineer',
+    };
+
+    const created = await userService.create(newUser);
+
+    expect(created.id).toBeDefined();
+    expect(created.email).toBe(newUser.email);
+
+    // Clean up — service method keeps the test body free of raw HTTP calls
+    await userService.delete(created.id!);
+  });
+});
+```
+
+Notice that neither test contains a single `request.get(...)` or `request.post(...)` call — all HTTP details are hidden inside `UserApiService`. If the users endpoint ever moves, only the `baseUrl` constant needs updating.
+
+---
+
 ## Summary
 
 - The `request` fixture gives you a full HTTP client inside Playwright tests.
 - Use `get()`, `post()`, `put()`, `delete()` to call REST APIs.
 - Assert `status()`, `ok()`, `json()`, and `headers()` for complete response validation.
 - Combine `request` and `page` fixtures in the same test to seed data via API and verify it in the UI (or vice versa).
+- Define TypeScript **interfaces** for your API resources and cast `response.json()` with `as` to get type-safe, autocomplete-friendly tests.
+- Encapsulate all HTTP calls for a resource in an **API service class** — this keeps tests clean, removes duplication, and gives you a single place to update when endpoints change.

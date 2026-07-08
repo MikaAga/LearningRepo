@@ -2,7 +2,7 @@
 
 ## Introduction
 
-In this module you will apply everything from Module 2 to write structured, maintainable UI tests. You will learn the **Page Object Model** — the industry-standard pattern for organising test code — and techniques for dealing with dynamic content that changes after the page loads.
+In this module you will learn the **Page Object Model** — the industry-standard pattern for organising test code — and six rules for writing page objects that are clean, maintainable, and easy to scale as your test suite grows.
 
 ---
 
@@ -22,34 +22,33 @@ The **Page Object Model** solves this by creating a class for each page (or majo
 ```
 tests/
   pages/
-    LoginPage.ts       ← Page Object
-    HomePage.ts        ← Page Object
-  login.spec.ts        ← Test file — uses Page Objects
+    UserListPage.ts    ← Page Object
+    AddUserPage.ts     ← Page Object
+  user-list.spec.ts    ← Test file — uses Page Objects
 ```
 
 ### Example: Creating a Page Object
 
 ```ts
-// tests/pages/ExamplePage.ts
-import { Page, Locator } from '@playwright/test';
+// tests/pages/UserListPage.ts
+import { Page } from '@playwright/test';
 
-export class ExamplePage {
-  readonly page: Page;
-  readonly heading: Locator;
-  readonly moreInfoLink: Locator;
+export class UserListPage {
+  private readonly addUserButton = this.page.getByRole('link', { name: 'Add new user' });
+  private readonly usersTable = this.page.locator('#users-table');
 
-  constructor(page: Page) {
-    this.page = page;
-    this.heading = page.getByRole('heading', { level: 1 });
-    this.moreInfoLink = page.getByRole('link', { name: 'More information' });
-  }
+  constructor(private readonly page: Page) {}
 
   async goto() {
-    await this.page.goto('https://example.com');
+    await this.page.goto('http://localhost:8081');
   }
 
-  async clickMoreInfo() {
-    await this.moreInfoLink.click();
+  async clickAddNewUser() {
+    await this.addUserButton.click();
+  }
+
+  async isUsersTableVisible(): Promise<boolean> {
+    return await this.usersTable.isVisible();
   }
 }
 ```
@@ -57,22 +56,21 @@ export class ExamplePage {
 ### Example: Using a Page Object in a test
 
 ```ts
-// tests/example.spec.ts
+// tests/user-list.spec.ts
 import { test, expect } from '@playwright/test';
-import { ExamplePage } from './pages/ExamplePage';
+import { UserListPage } from './pages/UserListPage';
 
-test('example page heading is visible', async ({ page }) => {
-  const examplePage = new ExamplePage(page);
-  await examplePage.goto();
-  await expect(examplePage.heading).toBeVisible();
-  await expect(examplePage.heading).toHaveText('Example Domain');
+test('users table is visible on the home page', async ({ page }) => {
+  const userListPage = new UserListPage(page);
+  await userListPage.goto();
+  expect(await userListPage.isUsersTableVisible()).toBe(true);
 });
 
-test('more info link navigates away', async ({ page }) => {
-  const examplePage = new ExamplePage(page);
-  await examplePage.goto();
-  await examplePage.clickMoreInfo();
-  await expect(page).not.toHaveURL('https://example.com/');
+test('clicking add new user navigates to the form', async ({ page }) => {
+  const userListPage = new UserListPage(page);
+  await userListPage.goto();
+  await userListPage.clickAddNewUser();
+  await expect(page).toHaveURL(/add-user/);
 });
 ```
 
@@ -83,133 +81,358 @@ test('more info link navigates away', async ({ page }) => {
 
 ---
 
-## 2. Writing Tests for a Real Web Page
+## 2. Rule 1 — One Page Object per Page or Component
 
-### Theory
+A Page Object must represent **either a whole page or a single reusable component**. Never put elements from different pages into one class.
 
-A realistic test covers user journeys: navigate to a page, interact with elements, and verify the outcome. Common journeys include:
+**Whole-page objects:** `UserListPage`, `ProductsListPage` — each maps to one URL and its own set of elements.
 
-- **Navigation** — clicking links and checking the resulting page.
-- **Forms** — filling inputs, selecting options, submitting, and verifying feedback.
-- **Lists** — verifying items appear, counting them, or finding a specific entry.
-
-### Example: Navigation test
+**Component objects:** A table that appears on multiple pages can become a `TableComponent`, instantiated with the specific table's ID and reused wherever it renders.
 
 ```ts
-import { test, expect } from '@playwright/test';
+// tests/pages/components/TableComponent.ts
+import { Locator, Page } from '@playwright/test';
 
-test('navigating to the docs page', async ({ page }) => {
-  await page.goto('https://playwright.dev');
-  await page.getByRole('link', { name: 'Docs' }).click();
-  await expect(page).toHaveURL(/docs/);
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+export class TableComponent {
+  private readonly table: Locator;
+  private readonly rows: Locator;
+
+  constructor(page: Page, tableId: string) {
+    this.table = page.locator(`#${tableId}`);
+    this.rows = page.locator(`#${tableId} tbody tr`);
+  }
+
+  async getRowCount(): Promise<number> {
+    return await this.rows.count();
+  }
+
+  async isTableVisible(): Promise<boolean> {
+    return await this.table.isVisible();
+  }
+}
+```
+
+Both `UserListPage` and `ProductsListPage` compose the same component, each passing their own table ID. The component's methods are defined once and shared — no duplication.
+
+```ts
+// tests/pages/UserListPage.ts
+import { Page } from '@playwright/test';
+import { TableComponent } from './components/TableComponent';
+
+export class UserListPage {
+  readonly usersTable = new TableComponent(this.page, 'users-table');
+  private readonly addUserButton = this.page.getByRole('link', { name: 'Add new user' });
+
+  constructor(private readonly page: Page) {}
+
+  async goto() {
+    await this.page.goto('http://localhost:8081');
+  }
+
+  async clickAddNewUser() {
+    await this.addUserButton.click();
+  }
+}
+```
+
+```ts
+// tests/pages/ProductsListPage.ts
+import { Page } from '@playwright/test';
+import { TableComponent } from './components/TableComponent';
+
+export class ProductsListPage {
+  readonly productsTable = new TableComponent(this.page, 'products-table');
+  private readonly addProductButton = this.page.getByRole('link', { name: 'Add new product' });
+
+  constructor(private readonly page: Page) {}
+
+  async goto() {
+    await this.page.goto('http://localhost:8081/products.html');
+  }
+
+  async clickAddNewProduct() {
+    await this.addProductButton.click();
+  }
+}
+```
+
+```ts
+// tests/tables.spec.ts
+import { test, expect } from '@playwright/test';
+import { UserListPage } from './pages/UserListPage';
+import { ProductsListPage } from './pages/ProductsListPage';
+
+test('users table is visible and has rows', async ({ page }) => {
+  const userListPage = new UserListPage(page);
+  await userListPage.goto();
+
+  expect(await userListPage.usersTable.isTableVisible()).toBe(true);
+
+  const rowCount = await userListPage.usersTable.getRowCount();
+  expect(rowCount).toBeGreaterThan(0);
+});
+
+test('products table is visible and has rows', async ({ page }) => {
+  const productsListPage = new ProductsListPage(page);
+  await productsListPage.goto();
+
+  expect(await productsListPage.productsTable.isTableVisible()).toBe(true);
+
+  const rowCount = await productsListPage.productsTable.getRowCount();
+  expect(rowCount).toBeGreaterThan(0);
 });
 ```
 
-### Example: Form test
+**Explanation:** `TableComponent` accepts a `tableId` in its constructor, making it generic enough to wrap any table on any page. `UserListPage` and `ProductsListPage` each create their own instance with the correct ID. Both pages expose the component as a `readonly` property so tests can call its methods directly. If the table's row selector ever changes, it is fixed in one place — `TableComponent` — and both pages benefit automatically.
+
+---
+
+## 3. Rule 2 — Keep Locators Private
+
+Locators are implementation details — not part of the public API. If a test can access a raw locator it bypasses the structure you built, making the page object pointless. Mark every locator `private`.
 
 ```ts
-import { test, expect } from '@playwright/test';
+// ❌ Exposes implementation — a test can call .click() directly, bypassing your methods
+export class UserListPage {
+  readonly addUserButton: Locator;
+}
 
-test('search form returns results', async ({ page }) => {
-  await page.goto('https://practicesoftwaretesting.com');
-  await page.getByPlaceholder('Search').fill('Hammer');
-  await page.getByPlaceholder('Search').press('Enter');
+// ✅ Hides the locator — tests can only use clickAddNewUser()
+export class UserListPage {
+  private readonly addUserButton: Locator;
 
-  // Verify results list is not empty
-  const results = page.locator('[data-test="product-name"]');
-  await expect(results).not.toHaveCount(0);
-});
+  async clickAddNewUser() {
+    await this.addUserButton.click();
+  }
+}
 ```
 
-### Example: List test
+---
+
+## 4. Rule 3 — Is, Do, and Get Methods
+
+Limit page object methods to three clearly defined categories:
+
+| Category | Naming | Returns | Purpose |
+|---|---|---|---|
+| **Do** | action verb (`click…`, `fill…`, `login`, `submit…`) | Next `Page Object` | Performs a user action |
+| **Get** | `get…` | `string`, `number`, array | Reads data from the page |
+| **Is** | `is…` | `boolean` | Checks a condition or state |
+
+### Do methods — user actions
+
+Do methods interact with the page. Crucially, they return the **Page Object the user lands on** after the action. This allows test steps to be chained across pages.
 
 ```ts
-import { test, expect } from '@playwright/test';
+// tests/pages/UserListPage.ts
+import { Page } from '@playwright/test';
+import { AddUserPage } from './AddUserPage';
 
-test('product list contains at least one item', async ({ page }) => {
-  await page.goto('https://practicesoftwaretesting.com');
-  const products = page.locator('[data-test="product-name"]');
-  await expect(products.first()).toBeVisible();
+export class UserListPage {
+  private readonly addUserButton = this.page.getByRole('link', { name: 'Add new user' });
+
+  constructor(private readonly page: Page) {}
+
+  async goto() {
+    await this.page.goto('http://localhost:8081');
+  }
+
+  async clickAddNewUser(): Promise<AddUserPage> {
+    await this.addUserButton.click();
+    return new AddUserPage(this.page);
+  }
+}
+```
+
+```ts
+// In a test — Do methods enable chaining across pages
+const userListPage = new UserListPage(page);
+await userListPage.goto();
+const addUserPage = await userListPage.clickAddNewUser();
+// addUserPage is now ready to interact with
+```
+
+### Get methods — read data
+
+Get methods return a value from the page. The test then uses that value in an assertion.
+
+```ts
+async getHeading(): Promise<string> {
+  return await this.page.getByRole('heading', { level: 1 }).innerText();
+}
+
+async getUserRowCount(): Promise<number> {
+  return await this.page.locator('#users-table-body tr').count();
+}
+```
+
+### Is methods — check conditions
+
+Is methods return a boolean. Use them to check visibility, enabled state, or any other true/false condition.
+
+```ts
+async isValidationErrorVisible(): Promise<boolean> {
+  return await this.page.getByRole('alert').isVisible();
+}
+
+async isUsersTableVisible(): Promise<boolean> {
+  return await this.page.locator('#users-table').isVisible();
+}
+```
+
+---
+
+## 5. Rule 4 — Never Assert Inside a Page Object
+
+Page objects are interfaces to the application — not test logic. All `expect()` calls belong in the test file. Use `is` and `get` methods to expose the information the test needs, then assert there.
+
+```ts
+// ❌ Assertion inside a page object — mixes concerns
+async verifyHeadingIsVisible() {
+  await expect(this.heading).toBeVisible();   // test logic leaking into the page object
+}
+
+// ✅ Return the fact — let the test assert on it
+async isHeadingVisible(): Promise<boolean> {
+  return await this.heading.isVisible();
+}
+```
+
+```ts
+// tests/add-user.spec.ts
+test('validation error appears on empty submit', async ({ page }) => {
+  const addUserPage = new AddUserPage(page);
+  await addUserPage.goto();
+  await addUserPage.clickCreateUser();
+
+  // Assertion lives in the test file — not inside AddUserPage
+  expect(await addUserPage.isValidationErrorVisible()).toBe(true);
 });
 ```
 
 ---
 
-## 3. Handling Dynamic Content and Waiting Strategies
+## 6. Rule 5 — Create a BasePage for Shared Logic
 
-### Theory
-
-Modern web applications load content asynchronously — a list might populate after an API call, a button might be disabled until a form is valid, or an element might animate in after a delay.
-
-Playwright's **auto-waiting** handles most of this automatically: every action and assertion retries until the element is ready or a timeout is hit (default: 30 seconds). However, sometimes you need more control.
-
-### Built-in Waiting (Automatic)
-
-You generally do **not** need manual waits. Playwright auto-waits for:
-- Element to exist in the DOM.
-- Element to be visible.
-- Element to be stable (not animating).
-- Element to be enabled.
-- Element to be editable (for `fill`).
-
-### Waiting for a Specific State
+When multiple page objects share elements or actions — a navigation bar, a common header, a shared "Continue" button — extract that into a `BasePage` class that every page object extends.
 
 ```ts
-// Wait until the element is visible before continuing
-await page.locator('.spinner').waitFor({ state: 'hidden' });
+// tests/pages/BasePage.ts
+import { Page } from '@playwright/test';
 
-// Wait until a new element appears
-await page.locator('[data-test="success-message"]').waitFor({ state: 'visible' });
+export class BasePage {
+  constructor(protected readonly page: Page) {}
+
+  async getPageTitle(): Promise<string> {
+    return await this.page.title();
+  }
+}
 ```
 
-### Waiting for Network Requests
-
 ```ts
-// Wait for the next network response matching a URL pattern
-const [response] = await Promise.all([
-  page.waitForResponse('**/api/products'),
-  page.getByRole('button', { name: 'Load products' }).click(),
-]);
-console.log(await response.json());
+// tests/pages/UserListPage.ts
+import { Page } from '@playwright/test';
+import { BasePage } from './BasePage';
+import { AddUserPage } from './AddUserPage';
+
+export class UserListPage extends BasePage {
+  private readonly addUserButton = this.page.getByRole('link', { name: 'Add new user' });
+
+  constructor(page: Page) {
+    super(page);
+  }
+
+  async goto() {
+    await this.page.goto('http://localhost:8081');
+  }
+
+  async clickAddNewUser(): Promise<AddUserPage> {
+    await this.addUserButton.click();
+    return new AddUserPage(this.page);
+  }
+}
 ```
 
-### Waiting for Navigation
+Both `UserListPage` and `AddUserPage` can now call `getPageTitle()` without any duplication.
 
 ```ts
-// Wait for a full page navigation after clicking
-await Promise.all([
-  page.waitForURL('**/checkout'),
-  page.getByRole('button', { name: 'Checkout' }).click(),
-]);
-```
-
-### What to Avoid
-
-```ts
-// ❌ Never use fixed sleeps — they make tests slow and fragile
-await page.waitForTimeout(2000);
-```
-
-Use `waitFor`, network waiting, or assertions instead.
-
-### Example: Dynamic content test
-
-```ts
+// tests/user-list.spec.ts
 import { test, expect } from '@playwright/test';
+import { UserListPage } from './pages/UserListPage';
 
-test('search results appear after typing', async ({ page }) => {
-  await page.goto('https://practicesoftwaretesting.com');
-  await page.getByPlaceholder('Search').fill('Pliers');
-  await page.getByPlaceholder('Search').press('Enter');
+test('home page has the correct title', async ({ page }) => {
+  const userListPage = new UserListPage(page);
+  await userListPage.goto();
 
-  // Wait for the loading spinner to disappear
-  await page.locator('[data-test="loader"]').waitFor({ state: 'hidden' });
-
-  // Now assert the results
-  const items = page.locator('[data-test="product-name"]');
-  await expect(items.first()).toBeVisible();
+  // getPageTitle() is inherited from BasePage — not defined in UserListPage
+  const title = await userListPage.getPageTitle();
+  expect(title).toBe('Test Application');
 });
+```
+
+---
+
+## 7. Rule 6 — Use Interfaces for Complex Method Parameters
+
+Avoid methods with many individual string parameters — they are easy to call in the wrong order and hard to read at a glance. When a method takes four or more related values, group them into a TypeScript interface.
+
+```ts
+// ❌ Hard to read — easy to accidentally swap name and surname
+await addUserPage.fillForm('Jane', 'Doe', 'jane@example.com', 'Test Engineer');
+
+// ✅ Explicit and self-documenting
+const user: UserFormData = {
+  name: 'Jane',
+  surname: 'Doe',
+  email: 'jane@example.com',
+  position: 'Test Engineer',
+};
+await addUserPage.fillForm(user);
+```
+
+```ts
+// tests/pages/AddUserPage.ts
+import { Page } from '@playwright/test';
+import { BasePage } from './BasePage';
+
+export interface UserFormData {
+  name: string;
+  surname: string;
+  email: string;
+  position: string;
+}
+
+export class AddUserPage extends BasePage {
+  private readonly nameInput = this.page.getByLabel('Name');
+  private readonly surnameInput = this.page.getByLabel('Surname');
+  private readonly emailInput = this.page.getByLabel('Email');
+  private readonly positionSelect = this.page.getByLabel('Position');
+  private readonly createUserButton = this.page.getByRole('button', { name: 'Create user' });
+  private readonly validationAlert = this.page.getByRole('alert');
+
+  constructor(page: Page) {
+    super(page);
+  }
+
+  async goto() {
+    await this.page.goto('http://localhost:8081/add-user.html');
+  }
+
+  async fillForm(userData: UserFormData) {
+    await this.nameInput.fill(userData.name);
+    await this.surnameInput.fill(userData.surname);
+    await this.emailInput.fill(userData.email);
+    await this.positionSelect.selectOption(userData.position);
+  }
+
+  async clickCreateUser() {
+    await this.createUserButton.click();
+  }
+
+  async isValidationErrorVisible(): Promise<boolean> {
+    return await this.validationAlert.isVisible();
+  }
+}
 ```
 
 ---
@@ -217,6 +440,9 @@ test('search results appear after typing', async ({ page }) => {
 ## Summary
 
 - The **Page Object Model** keeps locators and actions in dedicated classes, making tests readable and easy to maintain.
-- Real-world UI tests cover navigation, form interactions, and list verification.
-- Playwright **auto-waits** by default — avoid `waitForTimeout` and use `waitFor`, network helpers, or assertions instead.
-- Expose navigation and actions as methods on Page Objects; expose locators as readonly properties.
+- **One class per page or component** — never mix elements from different pages.
+- **Keep locators `private`** — test files should only call methods, never touch raw locators.
+- **Is, Do, Get methods** — Do methods return the next Page Object; Get methods return data; Is methods return booleans.
+- **Never assert in a Page Object** — keep all `expect()` calls in test files.
+- **Extend `BasePage`** for shared elements and actions to avoid duplication.
+- **Use interfaces** when a method takes many related parameters.

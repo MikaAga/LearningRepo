@@ -4,6 +4,8 @@
 
 Playwright's behaviour is controlled by a single configuration file: `playwright.config.ts`. In this module you will learn how to read and write that file to run tests on multiple browsers, configure screenshots, videos, and traces for debugging, choose reporters, and tune parallel execution.
 
+> **Full configuration reference:** [playwright.dev/docs/test-configuration](https://playwright.dev/docs/test-configuration)
+
 ---
 
 ## 1. The `playwright.config.ts` File
@@ -50,6 +52,8 @@ export default defineConfig({
 | `fullyParallel` | Run tests within a file in parallel | `false` |
 | `reporter` | Output format(s) | `'list'` |
 | `use` | Default options for all tests | — |
+
+**Docs:** [Test configuration](https://playwright.dev/docs/test-configuration) · [`use` options](https://playwright.dev/docs/test-use-options)
 
 ---
 
@@ -110,6 +114,8 @@ npx playwright test --project=chromium
 
 `devices` is a built-in dictionary of real device profiles (viewport, user agent, touch support).
 
+**Docs:** [Test projects](https://playwright.dev/docs/test-projects) · [Browser & device emulation](https://playwright.dev/docs/emulation)
+
 ---
 
 ## 3. Configuring Screenshots, Videos, and Traces
@@ -118,11 +124,33 @@ npx playwright test --project=chromium
 
 Playwright can capture rich debugging artifacts automatically so you can understand exactly what happened when a test fails.
 
-| Artifact | Config key | Values |
-|---|---|---|
-| Screenshot | `screenshot` | `'off'`, `'on'`, `'only-on-failure'` |
-| Video | `video` | `'off'`, `'on'`, `'retain-on-failure'`, `'on-first-retry'` |
-| Trace | `trace` | `'off'`, `'on'`, `'retain-on-failure'`, `'on-first-retry'` |
+| Artifact | Config key | Values | Docs |
+|---|---|---|---|
+| Screenshot | [`screenshot`](https://playwright.dev/docs/screenshots) | `'off'`, `'on'`, `'only-on-failure'` | [Screenshots](https://playwright.dev/docs/screenshots) |
+| Video | [`video`](https://playwright.dev/docs/videos) | `'off'`, `'on'`, `'retain-on-failure'`, `'on-first-retry'` | [Videos](https://playwright.dev/docs/videos) |
+| Trace | [`trace`](https://playwright.dev/docs/trace-viewer-intro) | `'off'`, `'on'`, `'retain-on-failure'`, `'on-first-retry'` | [Trace viewer](https://playwright.dev/docs/trace-viewer-intro) |
+
+### Default Storage Location
+
+All artifacts are written to the `test-results/` directory in the project root. Each test gets its own subdirectory named after the test title and browser:
+
+```
+test-results/
+  my-test-chromium/
+    trace.zip
+    video.webm
+    test-failed-1.png
+  another-test-firefox/
+    trace.zip
+```
+
+The root output folder can be overridden with [`outputDir`](https://playwright.dev/docs/api/class-testconfig#test-config-output-dir) in `playwright.config.ts`:
+
+```ts
+export default defineConfig({
+  outputDir: './artifacts', // custom location for all test artifacts
+});
+```
 
 ### Recommended CI Configuration
 
@@ -146,6 +174,8 @@ npx playwright show-trace path/to/trace.zip
 Or upload to [trace.playwright.dev](https://trace.playwright.dev).
 
 The trace viewer shows a timeline of every action, before/after screenshots for each step, network requests, and console logs — all in a single interactive view.
+
+**Docs:** [Trace viewer intro](https://playwright.dev/docs/trace-viewer-intro) · [Screenshots](https://playwright.dev/docs/screenshots) · [Videos](https://playwright.dev/docs/videos)
 
 ### Enabling Globally vs Per-Test
 
@@ -195,6 +225,8 @@ npx playwright show-report
 ```
 
 The HTML report is interactive — you can filter by status, expand test steps, view screenshots, and open traces directly from the browser.
+
+**Docs:** [Test reporters](https://playwright.dev/docs/test-reporters)
 
 ---
 
@@ -248,6 +280,8 @@ export default defineConfig({
   retries: 2, // retry failing tests up to 2 times
 });
 ```
+
+**Docs:** [Parallelism](https://playwright.dev/docs/test-parallel) · [Retries](https://playwright.dev/docs/test-retries)
 
 Or via CLI (useful in CI without changing the config):
 

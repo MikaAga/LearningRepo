@@ -2,6 +2,10 @@
 
 ## Exercise 1 — Create a basic GitHub Actions workflow
 
+> **Important — applies to all exercises in this module:** Never push directly to `main`. For each exercise, create a feature branch, push it to GitHub, and open a pull request targeting `main`. The workflow is configured to trigger on pull requests to `main`, so the pipeline will run automatically when the PR is opened or updated.
+>
+> **Why does the pipeline run before the workflow is merged?** For pull requests within the same repository, GitHub Actions uses the workflow file from your **feature branch** — not from `main`. This means the pipeline runs correctly even on the very first PR, before the workflow file has ever been merged.
+
 Create the file `.github/workflows/playwright.yml`. It should:
 1. Trigger on push to `main` and on pull requests to `main`.
 2. Check out the code.
@@ -9,6 +13,27 @@ Create the file `.github/workflows/playwright.yml`. It should:
 4. Run `npm ci`.
 5. Install Playwright browsers with `--with-deps`.
 6. Run `npx playwright test`.
+
+**Triggering the pipeline:**
+
+Create a branch, commit your changes, push, and open a pull request:
+
+```bash
+git checkout -b exercise/module-07-basic-workflow
+git add .github/workflows/playwright.yml
+git commit -m "Add basic Playwright workflow"
+git push origin exercise/module-07-basic-workflow
+```
+
+Then open a pull request from `exercise/module-07-basic-workflow` → `main` on GitHub. The workflow will trigger automatically when the PR is created.
+
+**Verifying the run:**
+
+1. Open your repository on GitHub and click the **Actions** tab.
+2. You should see a workflow run named **Playwright Tests** listed — click it to open the run summary.
+3. Click the **test** job to expand the step log.
+4. Confirm that the `Run Playwright tests` step completed — a green tick means all tests passed, a red cross means at least one test failed.
+5. If the step fails, read the log output for the failing test name and error message to diagnose the problem.
 
 ---
 
@@ -54,6 +79,16 @@ In the workflow, ensure the `CI` environment variable is passed to the test step
 
 ---
 
-## Exercise 7 — Add test sharding across 3 parallel jobs
+## Exercise 7 — Load environment-specific `.env` files
 
-Update the workflow to use a `matrix` strategy with `shard: [1, 2, 3]`. Each job should run `npx playwright test --shard=${{ matrix.shard }}/3`. Ensure each shard also uploads its own report artifact named `playwright-report-shard-${{ matrix.shard }}`.
+1. Create three env files in the project root:
+   - `.env.local` with `BASE_URL=http://localhost:8081`
+   - `.env.staging` with `BASE_URL=https://staging.example.com`
+   - `.env.test` with `BASE_URL=https://test.example.com`
+2. Update `playwright.config.ts` to read the `ENV` environment variable (defaulting to `'local'`) and load the matching `.env.{ENV}` file using `dotenv` and `path.resolve`.
+3. Remove any hardcoded fallback from `baseURL` — it should come entirely from the loaded env file.
+4. Write a test that navigates to `'/'` and asserts the page title is `'Journey Blog'`.
+5. Verify the setup works locally by running:
+   - `npx playwright test` (should use `.env.local`)
+   - `ENV=staging npx playwright test` (should fail to connect, confirming the URL switched)
+6. Update the CI workflow step to pass `ENV: staging` as an environment variable.

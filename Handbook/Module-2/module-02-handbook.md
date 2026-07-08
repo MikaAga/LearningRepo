@@ -220,9 +220,150 @@ test('soft assertions', async ({ page }) => {
 
 ---
 
+## 5. Writing Tests for a Real Web Page
+
+### Theory
+
+A realistic test covers user journeys: navigate to a page, interact with elements, and verify the outcome. Common journeys include:
+
+- **Navigation** — clicking links and checking the resulting page.
+- **Forms** — filling inputs, selecting options, submitting, and verifying feedback.
+- **Lists** — verifying items appear, counting them, or finding a specific entry.
+
+### Example: Navigation test
+
+```ts
+import { test, expect } from '@playwright/test';
+
+test('navigating to the docs page', async ({ page }) => {
+  await page.goto('https://playwright.dev');
+  await page.getByRole('link', { name: 'Docs' }).click();
+  await expect(page).toHaveURL(/docs/);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});
+```
+
+### Example: Form test
+
+```ts
+import { test, expect } from '@playwright/test';
+
+test('search form returns results', async ({ page }) => {
+  await page.goto('https://practicesoftwaretesting.com');
+  await page.getByPlaceholder('Search').fill('Hammer');
+  await page.getByPlaceholder('Search').press('Enter');
+
+  // Verify results list is not empty
+  const results = page.locator('[data-test="product-name"]');
+  await expect(results).not.toHaveCount(0);
+});
+```
+
+### Example: List test
+
+```ts
+import { test, expect } from '@playwright/test';
+
+test('product list contains at least one item', async ({ page }) => {
+  await page.goto('https://practicesoftwaretesting.com');
+  const products = page.locator('[data-test="product-name"]');
+  await expect(products.first()).toBeVisible();
+});
+```
+
+---
+
+## 6. Handling Dynamic Content and Waiting Strategies
+
+### Theory
+
+Modern web applications load content asynchronously — a list might populate after an API call, a button might be disabled until a form is valid, or an element might animate in after a delay.
+
+Playwright's **auto-waiting** handles most of this automatically: every action and assertion retries until the element is ready or a timeout is hit (default: 30 seconds). However, sometimes you need more control.
+
+### Built-in Waiting (Automatic)
+
+You generally do **not** need manual waits. Playwright auto-waits for:
+- Element to exist in the DOM.
+- Element to be visible.
+- Element to be stable (not animating).
+- Element to be enabled.
+- Element to be editable (for `fill`).
+
+### Waiting for a Specific State
+
+**When to use:** Use `.waitFor()` when an element's visibility or presence is the signal that a background operation has finished. Common cases include: waiting for a loading spinner to disappear after submitting a form, waiting for a success banner to appear after saving data, or waiting for a modal to become visible after clicking a trigger button.
+
+```ts
+// Wait until the element is visible before continuing
+await page.locator('.spinner').waitFor({ state: 'hidden' });
+
+// Wait until a new element appears
+await page.locator('[data-test="success-message"]').waitFor({ state: 'visible' });
+```
+
+### Waiting for Network Requests
+
+**When to use:** Use `waitForResponse` when you need to verify what the server returned, or when a user action triggers an API call and you want to be certain the response has arrived before asserting on the UI. Typical scenarios include: clicking a "Search" button and waiting for the results API call to complete before checking the displayed items, or submitting a form and confirming the POST response was successful before asserting a redirect.
+
+```ts
+// Wait for the next network response matching a URL pattern
+const [response] = await Promise.all([
+  page.waitForResponse('**/api/products'),
+  page.getByRole('button', { name: 'Load products' }).click(),
+]);
+console.log(await response.json());
+```
+
+### Waiting for Navigation
+
+**When to use:** Use `waitForURL` when a button or link triggers a full-page navigation and you want to assert the new URL before doing anything else. This is common when testing checkout flows, login redirects, or any action that takes the user from one route to another. Wrapping the click and the `waitForURL` in `Promise.all` ensures both are started at the same time — if you awaited `waitForURL` after the click, the navigation could complete before the wait is registered and the test would time out.
+
+```ts
+// Wait for a full page navigation after clicking
+await Promise.all([
+  page.waitForURL('**/checkout'),
+  page.getByRole('button', { name: 'Checkout' }).click(),
+]);
+```
+
+### What to Avoid
+
+**Why fixed waits are harmful:** `waitForTimeout` pauses the test for a fixed number of milliseconds regardless of whether the page is ready. On a fast machine the wait may be longer than needed, slowing the suite unnecessarily. On a slow CI server the wait may not be long enough, causing flaky failures. Unlike Playwright's built-in waiting mechanisms, a fixed sleep gives you no signal about *why* the wait ended — the page might still be loading when the timeout expires.
+
+```ts
+// ❌ Never use fixed sleeps — they make tests slow and fragile
+await page.waitForTimeout(2000);
+```
+
+Use `waitFor`, network waiting, or assertions instead.
+
+### Example: Dynamic content test
+
+```ts
+import { test, expect } from '@playwright/test';
+
+test('search results appear after typing', async ({ page }) => {
+  await page.goto('https://practicesoftwaretesting.com');
+  await page.getByPlaceholder('Search').fill('Pliers');
+  await page.getByPlaceholder('Search').press('Enter');
+
+  // Wait for the loading spinner to disappear
+  await page.locator('[data-test="loader"]').waitFor({ state: 'hidden' });
+
+  // Now assert the results
+  const items = page.locator('[data-test="product-name"]');
+  await expect(items.first()).toBeVisible();
+});
+```
+
+---
+
 ## Summary
 
 - The Browser → BrowserContext → Page hierarchy gives Playwright fine control over isolation.
 - Locators lazily find elements and retry automatically — prefer semantic ones like `getByRole`.
 - Actions (`click`, `fill`, `press`, etc.) interact with elements after auto-waiting.
 - Web-first assertions with `expect` retry until the condition is true, removing the need for manual waits.
+- Real-world UI tests cover navigation, form interactions, and list verification.
+- Playwright **auto-waits** by default — avoid `waitForTimeout` and use `waitFor`, network helpers, or assertions instead.

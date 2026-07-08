@@ -96,7 +96,55 @@ test('heading is visible via custom fixture', async ({ examplePage }) => {
 
 ---
 
-## Exercise 4 — Organise tests with `test.describe`
+## Exercise 4 — Create a data fixture
+
+```ts
+// tests/fixtures.ts
+import { test as base } from '@playwright/test';
+import { User } from './models/User';
+
+type MyFixtures = {
+  testUser: User;
+};
+
+export const test = base.extend<MyFixtures>({
+  testUser: async ({}, use) => {
+    const user: User = {
+      name: 'Jane',
+      surname: 'Doe',
+      email: `jane-${Date.now()}@example.com`,
+      position: 'Test Engineer',
+    };
+    await use(user);
+  },
+});
+
+export { expect } from '@playwright/test';
+```
+
+```ts
+// tests/api/users.spec.ts
+import { test, expect } from '../fixtures';
+import { User } from '../models/User';
+
+test('POST /users using testUser fixture', async ({ request, testUser }) => {
+  const response = await request.post('http://localhost:8080/users', {
+    data: testUser,
+  });
+
+  expect(response.status()).toBe(201);
+
+  const created = await response.json() as User;
+  expect(created.email).toBe(testUser.email);
+  expect(created.name).toBe(testUser.name);
+});
+```
+
+**Explanation:** The fixture function receives `{}` as its first argument because `testUser` does not depend on any other fixture. The `User` object is constructed fresh for each test execution, so `Date.now()` is evaluated anew each time — keeping email addresses unique across parallel runs. Any test that imports `test` from `fixtures.ts` can request `testUser` alongside built-in fixtures like `request` or `page`; Playwright merges them transparently. Because the fixture is typed as `User`, references like `testUser.email` in both the request body and the assertion are checked by TypeScript at compile time.
+
+---
+
+## Exercise 5 — Organise tests with `test.describe`
 
 ```ts
 // tests/organised.spec.ts
@@ -126,7 +174,7 @@ The group prefix makes it immediately clear which layer is being tested without 
 
 ---
 
-## Exercise 5 — Tag tests and filter with `--grep`
+## Exercise 6 — Tag tests and filter with `--grep`
 
 ```ts
 // tests/organised.spec.ts
@@ -157,7 +205,7 @@ npx playwright test --grep @smoke
 
 ---
 
-## Exercise 6 — Nested `test.describe`
+## Exercise 7 — Nested `test.describe`
 
 ```ts
 import { test, expect } from '@playwright/test';
@@ -193,7 +241,7 @@ Products > Search > finds results for "Pliers"
 
 ---
 
-## Exercise 7 — Skip a test conditionally
+## Exercise 8 — Skip a test conditionally
 
 ```ts
 import { test, expect } from '@playwright/test';

@@ -210,56 +210,68 @@ Terminal output will show `3/3` attempts: one initial run plus two retries.
 
 ---
 
-## Exercise 7 — Add test sharding across 3 parallel jobs
+## Exercise 7 — Load environment-specific `.env` files
 
-```yaml
-name: Playwright Tests
+**Env files:**
 
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+```bash
+# .env.local
+BASE_URL=http://localhost:8081
 
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        shard: [1, 2, 3]
+# .env.staging
+BASE_URL=https://staging.example.com
 
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ hashFiles('package-lock.json') }}
-
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps
-
-      - name: Run shard ${{ matrix.shard }}/3
-        run: npx playwright test --shard=${{ matrix.shard }}/3
-        continue-on-error: true
-        env:
-          CI: true
-
-      - name: Upload report for shard ${{ matrix.shard }}
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: playwright-report-shard-${{ matrix.shard }}
-          path: playwright-report/
-          retention-days: 7
+# .env.test
+BASE_URL=https://test.example.com
 ```
 
-**Explanation:** The `matrix.shard` strategy creates three parallel jobs, each running with a different `--shard` value. `--shard=1/3` runs roughly the first third of all tests, `--shard=2/3` the second third, and so on. Playwright divides tests evenly by file. Each job uploads its own separately named artifact. In a suite with 300 tests, sharding reduces CI time from 30 minutes (sequential) to around 10 minutes (3 parallel shards) — a significant gain for fast feedback on pull requests. For even larger suites, increase the shard count or use dynamic sharding based on timing data from previous runs.
+**`playwright.config.ts`:**
+
+```ts
+import { defineConfig, devices } from '@playwright/test';
+import dotenv from 'dotenv';
+import path from 'path';
+
+const env = process.env.ENV ?? 'local';
+dotenv.config({ path: path.resolve(__dirname, `.env.${env}`) });
+
+export default defineConfig({
+  testDir: './tests',
+  use: {
+    baseURL: process.env.BASE_URL,
+  },
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+  ],
+});
+```
+
+**`tests/env-switch.spec.ts`:**
+
+```ts
+import { test, expect } from '@playwright/test';
+
+test('home page loads from configured environment', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveTitle('Journey Blog');
+});
+```
+
+**Running locally:**
+
+```bash
+npx playwright test               # loads .env.local → http://localhost:8081
+ENV=staging npx playwright test   # loads .env.staging → https://staging.example.com
+ENV=test npx playwright test      # loads .env.test → https://test.example.com
+```
+
+**CI workflow step:**
+
+```yaml
+- name: Run Playwright tests
+  run: npx playwright test
+  env:
+    ENV: staging
+```
+
+**Explanation:** `dotenv.config({ path: ... })` loads the specified file into `process.env` before `defineConfig` evaluates. The `ENV` variable acts as a selector — it never appears in test files, only in the config. This means the entire test suite can be pointed at any environment without touching a single line of test code. In CI, setting `ENV` in the workflow step is all that is needed to switch from local to staging to test. Keep `.env.local` in `.gitignore` since it may contain personal or sensitive values; environment files with only public URLs (staging, test) may be committed safely.
