@@ -90,7 +90,11 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests',
   use: {
+<<<<<<< Updated upstream
     baseURL: process.env.BASE_URL ?? 'https://example.com',
+=======
+    baseURL: process.env.BASE_URL ?? 'http://localhost:8081',
+>>>>>>> Stashed changes
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
@@ -104,7 +108,11 @@ import { test, expect } from '@playwright/test';
 
 test('relative goto resolves via BASE_URL', async ({ page }) => {
   await page.goto('/');
+<<<<<<< Updated upstream
   await expect(page).toHaveTitle('Example Domain');
+=======
+  await expect(page).toHaveTitle('Test Application');
+>>>>>>> Stashed changes
 });
 ```
 
@@ -113,10 +121,17 @@ test('relative goto resolves via BASE_URL', async ({ page }) => {
 - name: Run Playwright tests
   run: npx playwright test
   env:
+<<<<<<< Updated upstream
     BASE_URL: https://example.com
 ```
 
 **Explanation:** Using `process.env.BASE_URL` with a fallback (`??`) means the config works both locally (without the variable set) and in CI (where the workflow provides it). This is the key pattern for environment-aware configuration: the same test file and config file work against localhost, staging, and production simply by changing the environment variable — no code changes required.
+=======
+    BASE_URL: http://localhost:8081
+```
+
+**Explanation:** Using `process.env.BASE_URL` with a fallback (`??`) means the config works both locally (without the variable set, defaulting to `http://localhost:8081`) and in CI (where the workflow provides it). This is the key pattern for environment-aware configuration: the same test file and config file work against localhost, staging, and production simply by changing the environment variable — no code changes required.
+>>>>>>> Stashed changes
 
 ---
 
@@ -193,7 +208,11 @@ export default defineConfig({
 import { test, expect } from '@playwright/test';
 
 test('always fails — retry demo', async ({ page }) => {
+<<<<<<< Updated upstream
   await page.goto('https://example.com');
+=======
+  await page.goto('http://localhost:8081');
+>>>>>>> Stashed changes
   await expect(page).toHaveTitle('Wrong Title That Does Not Exist');
 });
 ```
