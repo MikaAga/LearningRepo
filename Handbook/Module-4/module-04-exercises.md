@@ -47,7 +47,7 @@ Assert that:
 1. First, create a user via POST to `http://localhost:8080/users` (use any valid data).
 2. Read the `id` from the response body.
 3. Send a DELETE request to `http://localhost:8080/users/{id}` using the returned `id`.
-4. Assert that the response status code is `200`.
+4. Assert that the response status code is `201`.
 
 ---
 
