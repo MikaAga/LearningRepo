@@ -279,11 +279,7 @@ test('product list contains at least one item', async ({ page }) => {
 
 Modern web applications load content asynchronously — a list might populate after an API call, a button might be disabled until a form is valid, or an element might animate in after a delay.
 
-<<<<<<< Updated upstream
-Playwright's **auto-waiting** handles most of this automatically: every action and assertion retries until the element is ready or a timeout is hit (default: 30 seconds). However, sometimes you need more control.
-=======
 Playwright's **auto-waiting** handles most of this automatically: every action and assertion retries until the element is ready or a timeout is hit (default: 5 seconds). However, sometimes you need more control.
->>>>>>> Stashed changes
 
 ### Built-in Waiting (Automatic)
 
@@ -321,23 +317,12 @@ console.log(await response.json());
 
 ### Waiting for Navigation
 
-<<<<<<< Updated upstream
-**When to use:** Use `waitForURL` when a button or link triggers a full-page navigation and you want to assert the new URL before doing anything else. This is common when testing checkout flows, login redirects, or any action that takes the user from one route to another. Wrapping the click and the `waitForURL` in `Promise.all` ensures both are started at the same time — if you awaited `waitForURL` after the click, the navigation could complete before the wait is registered and the test would time out.
-
-```ts
-// Wait for a full page navigation after clicking
-await Promise.all([
-  page.waitForURL('**/checkout'),
-  page.getByRole('button', { name: 'Checkout' }).click(),
-]);
-=======
 **When to use:** Use `waitForURL` when a button or link triggers a full-page navigation and you want to assert the new URL before doing anything else. This is common when testing checkout flows, login redirects, or any action that takes the user from one route to another. Simply `await` the click first, then `await` `waitForURL` — Playwright buffers navigation events so the wait will not be missed even on fast machines.
 
 ```ts
 // Wait for a full page navigation after clicking
 await page.getByRole('button', { name: 'Checkout' }).click();
 await page.waitForURL('**/checkout');
->>>>>>> Stashed changes
 ```
 
 ### What to Avoid

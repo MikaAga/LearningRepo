@@ -38,11 +38,7 @@ Use `expect(page).toHaveURL(...)`.
 
 ## Exercise 3 — Assert the application page title
 
-<<<<<<< Updated upstream
-Write a test that navigates to `http://localhost:8081` and asserts the page title is exactly `"Test application"` using a plain string (not a regular expression).
-=======
 Write a test that navigates to `http://localhost:8081` and asserts the page title is exactly `"Test Application"` using a plain string (not a regular expression).
->>>>>>> Stashed changes
 
 ---
 
