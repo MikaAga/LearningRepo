@@ -39,49 +39,7 @@ jobs:
 
 ---
 
-## Exercise 2 — Add browser caching to the workflow
-
-```yaml
-name: Playwright Tests
-
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ hashFiles('package-lock.json') }}
-
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps
-
-      - name: Run Playwright tests
-        run: npx playwright test
-```
-
-**Explanation:** `actions/cache@v4` saves the browser binaries to GitHub's cache after the first run. On subsequent runs, if the `key` matches (i.e. `package-lock.json` has not changed), the browsers are restored from the cache instead of being downloaded — reducing this step from ~60 seconds to ~5 seconds. The cache key uses `hashFiles` to include the content hash of `package-lock.json`, so a dependency update automatically invalidates the cache and triggers a fresh download.
-
----
-
-## Exercise 3 — Pass a `BASE_URL` environment variable
+## Exercise 2 — Pass a `BASE_URL` environment variable
 
 ```ts
 // playwright.config.ts (relevant section)
@@ -90,11 +48,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests',
   use: {
-<<<<<<< Updated upstream
-    baseURL: process.env.BASE_URL ?? 'https://example.com',
-=======
     baseURL: process.env.BASE_URL ?? 'http://localhost:8081',
->>>>>>> Stashed changes
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
@@ -108,11 +62,7 @@ import { test, expect } from '@playwright/test';
 
 test('relative goto resolves via BASE_URL', async ({ page }) => {
   await page.goto('/');
-<<<<<<< Updated upstream
-  await expect(page).toHaveTitle('Example Domain');
-=======
   await expect(page).toHaveTitle('Test Application');
->>>>>>> Stashed changes
 });
 ```
 
@@ -121,21 +71,14 @@ test('relative goto resolves via BASE_URL', async ({ page }) => {
 - name: Run Playwright tests
   run: npx playwright test
   env:
-<<<<<<< Updated upstream
-    BASE_URL: https://example.com
-```
-
-**Explanation:** Using `process.env.BASE_URL` with a fallback (`??`) means the config works both locally (without the variable set) and in CI (where the workflow provides it). This is the key pattern for environment-aware configuration: the same test file and config file work against localhost, staging, and production simply by changing the environment variable — no code changes required.
-=======
     BASE_URL: http://localhost:8081
 ```
 
 **Explanation:** Using `process.env.BASE_URL` with a fallback (`??`) means the config works both locally (without the variable set, defaulting to `http://localhost:8081`) and in CI (where the workflow provides it). This is the key pattern for environment-aware configuration: the same test file and config file work against localhost, staging, and production simply by changing the environment variable — no code changes required.
->>>>>>> Stashed changes
 
 ---
 
-## Exercise 4 — Pass a secret to the workflow
+## Exercise 3 — Pass a secret to the workflow
 
 ```yaml
 # Workflow step
@@ -166,7 +109,7 @@ API_KEY=test-secret-123 npx playwright test tests/secret.spec.ts
 
 ---
 
-## Exercise 5 — Upload the HTML report as an artifact
+## Exercise 4 — Upload the HTML report as an artifact
 
 ```yaml
 - name: Run Playwright tests
@@ -186,7 +129,7 @@ API_KEY=test-secret-123 npx playwright test tests/secret.spec.ts
 
 ---
 
-## Exercise 6 — Configure retries based on the `CI` environment variable
+## Exercise 5 — Configure retries based on the `CI` environment variable
 
 ```ts
 // playwright.config.ts (relevant section)
@@ -208,11 +151,7 @@ export default defineConfig({
 import { test, expect } from '@playwright/test';
 
 test('always fails — retry demo', async ({ page }) => {
-<<<<<<< Updated upstream
-  await page.goto('https://example.com');
-=======
   await page.goto('http://localhost:8081');
->>>>>>> Stashed changes
   await expect(page).toHaveTitle('Wrong Title That Does Not Exist');
 });
 ```
@@ -229,7 +168,7 @@ Terminal output will show `3/3` attempts: one initial run plus two retries.
 
 ---
 
-## Exercise 7 — Load environment-specific `.env` files
+## Exercise 6 — Load environment-specific `.env` files
 
 **Env files:**
 
@@ -294,3 +233,62 @@ ENV=test npx playwright test      # loads .env.test → https://test.example.com
 ```
 
 **Explanation:** `dotenv.config({ path: ... })` loads the specified file into `process.env` before `defineConfig` evaluates. The `ENV` variable acts as a selector — it never appears in test files, only in the config. This means the entire test suite can be pointed at any environment without touching a single line of test code. In CI, setting `ENV` in the workflow step is all that is needed to switch from local to staging to test. Keep `.env.local` in `.gitignore` since it may contain personal or sensitive values; environment files with only public URLs (staging, test) may be committed safely.
+
+---
+
+## Exercise 7 — Parametrize the workflow with user inputs
+
+```yaml
+# .github/workflows/playwright.yml
+name: Playwright Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment for tests'
+        required: true
+        type: choice
+        default: test
+        options:
+          - staging
+          - test
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+
+      - name: Run Playwright tests
+        run: npx playwright test
+        continue-on-error: true
+        env:
+          ENV: ${{ github.event.inputs.environment || 'test' }}
+          CI: true
+
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 30
+```
+
+**Explanation:** The `workflow_dispatch:` event with `inputs:` allows users to trigger the workflow manually from GitHub's **Actions** tab and select a value from a dropdown. The `environment` input is of type `choice` with three options corresponding to the `.env.{ENV}` files created in Exercise 6. In the test step, `${{ github.event.inputs.environment || 'local' }}` reads the selected value when manually triggered; for automatic runs (push/PR), `github.event.inputs.environment` is empty so the fallback `'local'` is used. This allows the same workflow to test against different environments without any code changes — just select the environment in GitHub and run.

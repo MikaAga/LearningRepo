@@ -5,19 +5,6 @@
 ```ts
 import { test, expect } from '@playwright/test';
 
-<<<<<<< Updated upstream
-test.describe('Example.com page', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('https://example.com');
-  });
-
-  test('has correct title', async ({ page }) => {
-    await expect(page).toHaveTitle('Example Domain');
-  });
-
-  test('h1 contains correct text', async ({ page }) => {
-    await expect(page.locator('h1')).toHaveText('Example Domain');
-=======
 test.describe('Application homepage', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('http://localhost:8081');
@@ -29,16 +16,11 @@ test.describe('Application homepage', () => {
 
   test('h1 contains correct text', async ({ page }) => {
     await expect(page.locator('h1')).toHaveText('Kainos Test Application');
->>>>>>> Stashed changes
   });
 });
 ```
 
-<<<<<<< Updated upstream
-**Explanation:** `test.beforeEach` runs the provided function before every test in the enclosing `describe` block. Both tests receive the `page` fixture already navigated to `https://example.com`. This eliminates duplicated `goto()` calls and ensures a consistent starting state. If the URL ever changes, you update it in one place.
-=======
 **Explanation:** `test.beforeEach` runs the provided function before every test in the enclosing `describe` block. Both tests receive the `page` fixture already navigated to `http://localhost:8081`. This eliminates duplicated `goto()` calls and ensures a consistent starting state. If the URL ever changes, you update it in one place.
->>>>>>> Stashed changes
 
 ---
 
@@ -47,14 +29,6 @@ test.describe('Application homepage', () => {
 ```ts
 import { test, expect } from '@playwright/test';
 
-<<<<<<< Updated upstream
-test.describe('Post lifecycle', () => {
-  let createdId: number;
-
-  test('creates a post via POST', async ({ request }) => {
-    const response = await request.post('https://jsonplaceholder.typicode.com/posts', {
-      data: { title: 'Cleanup Test', body: 'Will be deleted', userId: 1 },
-=======
 test.describe('User lifecycle', () => {
   let createdId: number;
 
@@ -66,7 +40,6 @@ test.describe('User lifecycle', () => {
         email: `cleanup-${Date.now()}@example.com`,
         position: 'Tester',
       },
->>>>>>> Stashed changes
     });
     expect(response.status()).toBe(201);
     const body = await response.json();
@@ -75,13 +48,7 @@ test.describe('User lifecycle', () => {
 
   test.afterAll(async ({ request }) => {
     if (createdId) {
-<<<<<<< Updated upstream
-      const response = await request.delete(
-        `https://jsonplaceholder.typicode.com/posts/${createdId}`
-      );
-=======
       const response = await request.delete(`http://localhost:8080/users/${createdId}`);
->>>>>>> Stashed changes
       expect(response.status()).toBe(200);
     }
   });
@@ -96,28 +63,6 @@ test.describe('User lifecycle', () => {
 
 ```ts
 // tests/fixtures.ts
-<<<<<<< Updated upstream
-import { test as base, expect } from '@playwright/test';
-
-// Simplified inline Page Object for this exercise
-class ExamplePage {
-  constructor(private page: import('@playwright/test').Page) {}
-  readonly heading = this.page.locator('h1');
-  async goto() { await this.page.goto('https://example.com'); }
-}
-
-type MyFixtures = { examplePage: ExamplePage };
-
-export const test = base.extend<MyFixtures>({
-  examplePage: async ({ page }, use) => {
-    const ep = new ExamplePage(page);
-    await ep.goto();
-    await use(ep);
-  },
-});
-
-export { expect };
-=======
 import { test as base } from '@playwright/test';
 import { UserListPage } from './pages/UserListPage';
 
@@ -132,29 +77,18 @@ export const test = base.extend<MyFixtures>({
 });
 
 export { expect } from '@playwright/test';
->>>>>>> Stashed changes
 ```
 
 ```ts
 // tests/custom-fixture.spec.ts
 import { test, expect } from './fixtures';
 
-<<<<<<< Updated upstream
-test('heading is visible via custom fixture', async ({ examplePage }) => {
-  await expect(examplePage.heading).toBeVisible();
-  await expect(examplePage.heading).toHaveText('Example Domain');
-});
-```
-
-**Explanation:** `test.extend()` merges new fixture definitions with the built-in ones. Inside the fixture function, call `use(value)` to provide the fixture to the test and optionally run teardown code after `use` returns. The test file imports `test` from `./fixtures` instead of `@playwright/test`, gaining access to the custom fixture while keeping the built-in ones.
-=======
 test('Add new user button is visible', async ({ userListPage }) => {
   await expect(userListPage.addUserButton).toBeVisible();
 });
 ```
 
 **Explanation:** `test.extend()` merges new fixture definitions with the built-in ones. Inside the fixture function, the `UserListPage` is instantiated and navigated before being handed to the test via `use()`. The test file imports `test` from `./fixtures` instead of `@playwright/test`, gaining access to the custom fixture while keeping the built-in ones. The test signature uses `{ userListPage }` directly, so no `goto()` call is needed inside the test body.
->>>>>>> Stashed changes
 
 ---
 
@@ -213,40 +147,24 @@ test('POST /users using testUser fixture', async ({ request, testUser }) => {
 import { test, expect } from '@playwright/test';
 
 test.describe('API', () => {
-<<<<<<< Updated upstream
-  test('GET /posts/1 returns 200', async ({ request }) => {
-    const response = await request.get('https://jsonplaceholder.typicode.com/posts/1');
-=======
   test('GET /users returns 200', async ({ request }) => {
     const response = await request.get('http://localhost:8080/users');
->>>>>>> Stashed changes
     expect(response.status()).toBe(200);
   });
 });
 
 test.describe('UI', () => {
-<<<<<<< Updated upstream
-  test('example.com has correct title', async ({ page }) => {
-    await page.goto('https://example.com');
-    await expect(page).toHaveTitle('Example Domain');
-=======
   test('homepage has correct title', async ({ page }) => {
     await page.goto('http://localhost:8081');
     await expect(page).toHaveTitle('Journey Blog');
->>>>>>> Stashed changes
   });
 });
 ```
 
 **Explanation:** When you run this file the terminal output shows:
 ```
-<<<<<<< Updated upstream
-API > GET /posts/1 returns 200
-UI > example.com has correct title
-=======
 API > GET /users returns 200
 UI > homepage has correct title
->>>>>>> Stashed changes
 ```
 The group prefix makes it immediately clear which layer is being tested without reading the full test title. In larger suites with dozens of tests per file this is invaluable for navigating output.
 
@@ -259,27 +177,16 @@ The group prefix makes it immediately clear which layer is being tested without 
 import { test, expect } from '@playwright/test';
 
 test.describe('API', () => {
-<<<<<<< Updated upstream
-  test('GET /posts/1 returns 200 @smoke', { tag: '@smoke' }, async ({ request }) => {
-    const response = await request.get('https://jsonplaceholder.typicode.com/posts/1');
-=======
   test('GET /users returns 200 @smoke', { tag: '@smoke' }, async ({ request }) => {
     const response = await request.get('http://localhost:8080/users');
->>>>>>> Stashed changes
     expect(response.status()).toBe(200);
   });
 });
 
 test.describe('UI', () => {
-<<<<<<< Updated upstream
-  test('example.com has correct title @ui', { tag: '@ui' }, async ({ page }) => {
-    await page.goto('https://example.com');
-    await expect(page).toHaveTitle('Example Domain');
-=======
   test('homepage has correct title @ui', { tag: '@ui' }, async ({ page }) => {
     await page.goto('http://localhost:8081');
     await expect(page).toHaveTitle('Journey Blog');
->>>>>>> Stashed changes
   });
 });
 ```
@@ -299,24 +206,6 @@ npx playwright test --grep @smoke
 ```ts
 import { test, expect } from '@playwright/test';
 
-<<<<<<< Updated upstream
-test.describe('Products', () => {
-  test.describe('Search', () => {
-    test.beforeEach(async ({ page }) => {
-      await page.goto('https://practicesoftwaretesting.com');
-    });
-
-    test('finds results for "Hammer"', async ({ page }) => {
-      await page.getByPlaceholder('Search').fill('Hammer');
-      await page.getByPlaceholder('Search').press('Enter');
-      await expect(page.locator('[data-test="product-name"]').first()).toBeVisible();
-    });
-
-    test('finds results for "Pliers"', async ({ page }) => {
-      await page.getByPlaceholder('Search').fill('Pliers');
-      await page.getByPlaceholder('Search').press('Enter');
-      await expect(page.locator('[data-test="product-name"]').first()).toBeVisible();
-=======
 test.describe('Users', () => {
   test.describe('API', () => {
     test('GET /users returns 200', async ({ request }) => {
@@ -334,7 +223,6 @@ test.describe('Users', () => {
         },
       });
       expect(response.status()).toBe(201);
->>>>>>> Stashed changes
     });
   });
 });
@@ -342,19 +230,11 @@ test.describe('Users', () => {
 
 Terminal output:
 ```
-<<<<<<< Updated upstream
-Products > Search > finds results for "Hammer"
-Products > Search > finds results for "Pliers"
-```
-
-**Explanation:** `beforeEach` in a nested `describe` only applies to tests within that nested block, not the outer one. Nesting creates a hierarchy that mirrors the application structure — `Products > Search` tells you both the feature area and the specific behaviour being tested. This makes large test suites much easier to navigate.
-=======
 Users > API > GET /users returns 200
 Users > API > POST /users creates a user
 ```
 
 **Explanation:** `test.describe` nesting creates a hierarchy that mirrors the application structure — `Users > API` tells you both the feature area and the layer being tested. The full path is shown for each test in the terminal output, making large test suites much easier to navigate.
->>>>>>> Stashed changes
 
 ---
 
@@ -366,13 +246,8 @@ import { test, expect } from '@playwright/test';
 test('Chromium-only test', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'This test runs on Chromium only');
 
-<<<<<<< Updated upstream
-  await page.goto('https://example.com');
-  await expect(page).toHaveTitle('Example Domain');
-=======
   await page.goto('http://localhost:8081');
   await expect(page).toHaveTitle('Journey Blog');
->>>>>>> Stashed changes
 });
 ```
 

@@ -4,13 +4,18 @@
 
 ```ts
 // tests/pages/UserListPage.ts
-import { Page } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
 
 export class UserListPage {
-  private readonly addUserButton = this.page.getByRole('link', { name: 'Add new user' });
-  private readonly usersTable = this.page.locator('#users-table');
+  readonly page: Page;
+  private readonly addUserButton: Locator;
+  private readonly usersTable: Locator;
 
-  constructor(private readonly page: Page) {}
+  constructor(page: Page) {
+    this.page = page;
+    this.addUserButton = page.getByRole('link', { name: 'Add new user' });
+    this.usersTable = page.locator('#users-table');
+  }
 
   async goto() {
     await this.page.goto('http://localhost:8081');
@@ -69,14 +74,19 @@ export class TableComponent {
 
 ```ts
 // tests/pages/UserListPage.ts
-import { Page } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
 import { TableComponent } from './components/TableComponent';
 
 export class UserListPage {
-  readonly usersTable = new TableComponent(this.page, 'users-table');
-  private readonly addUserButton = this.page.getByRole('link', { name: 'Add new user' });
+  readonly page: Page;
+  readonly usersTable: TableComponent;
+  private readonly addUserButton: Locator;
 
-  constructor(private readonly page: Page) {}
+  constructor(page: Page) {
+    this.page = page;
+    this.usersTable = new TableComponent(page, 'users-table');
+    this.addUserButton = page.getByRole('link', { name: 'Add new user' });
+  }
 
   async goto() {
     await this.page.goto('http://localhost:8081');
@@ -112,15 +122,20 @@ test('users table is visible and has rows', async ({ page }) => {
 
 ```ts
 // tests/pages/UserListPage.ts
-import { Page } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
 import { TableComponent } from './components/TableComponent';
 import { AddUserPage } from './AddUserPage';
 
 export class UserListPage {
-  readonly usersTable = new TableComponent(this.page, 'users-table');
-  private readonly addUserButton = this.page.getByRole('link', { name: 'Add new user' });
+  readonly page: Page;
+  readonly usersTable: TableComponent;
+  private readonly addUserButton: Locator;
 
-  constructor(private readonly page: Page) {}
+  constructor(page: Page) {
+    this.page = page;
+    this.usersTable = new TableComponent(page, 'users-table');
+    this.addUserButton = page.getByRole('link', { name: 'Add new user' });
+  }
 
   async goto() {
     await this.page.goto('http://localhost:8081');
@@ -162,7 +177,7 @@ test('home page links to add user form and exposes row count', async ({ page }) 
 
 ```ts
 // tests/pages/AddUserPage.ts
-import { Page } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
 
 export interface UserFormData {
   name: string;
@@ -172,14 +187,23 @@ export interface UserFormData {
 }
 
 export class AddUserPage {
-  private readonly nameInput = this.page.getByLabel('Name');
-  private readonly surnameInput = this.page.getByLabel('Surname');
-  private readonly emailInput = this.page.getByLabel('Email');
-  private readonly positionSelect = this.page.getByLabel('Position');
-  private readonly createUserButton = this.page.getByRole('button', { name: 'Create user' });
-  private readonly validationAlert = this.page.getByRole('alert');
+  readonly page: Page;
+  private readonly nameInput: Locator;
+  private readonly surnameInput: Locator;
+  private readonly emailInput: Locator;
+  private readonly positionSelect: Locator;
+  private readonly createUserButton: Locator;
+  private readonly validationAlert: Locator;
 
-  constructor(private readonly page: Page) {}
+  constructor(page: Page) {
+    this.page = page;
+    this.nameInput = page.getByLabel('Name');
+    this.surnameInput = page.getByLabel('Surname');
+    this.emailInput = page.getByLabel('Email');
+    this.positionSelect = page.getByLabel('Position');
+    this.createUserButton = page.getByRole('button', { name: 'Create user' });
+    this.validationAlert = page.getByRole('alert');
+  }
 
   async goto() {
     await this.page.goto('http://localhost:8081/add-user.html');
@@ -242,7 +266,11 @@ test('shows validation error when form is submitted empty', async ({ page }) => 
 import { Page } from '@playwright/test';
 
 export class BasePage {
-  constructor(protected readonly page: Page) {}
+  protected readonly page;
+  
+  constructor(page: Page) {
+    this.page = page;
+  }
 
   async getPageTitle(): Promise<string> {
     return await this.page.title();
@@ -252,17 +280,19 @@ export class BasePage {
 
 ```ts
 // tests/pages/UserListPage.ts
-import { Page } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
 import { BasePage } from './BasePage';
 import { TableComponent } from './components/TableComponent';
 import { AddUserPage } from './AddUserPage';
 
 export class UserListPage extends BasePage {
-  readonly usersTable = new TableComponent(this.page, 'users-table');
-  private readonly addUserButton = this.page.getByRole('link', { name: 'Add new user' });
+  readonly usersTable: TableComponent;
+  private readonly addUserButton: Locator;
 
   constructor(page: Page) {
     super(page);
+    this.usersTable = new TableComponent(page, 'users-table');
+    this.addUserButton = page.getByRole('link', { name: 'Add new user' });
   }
 
   async goto() {
@@ -282,7 +312,7 @@ export class UserListPage extends BasePage {
 
 ```ts
 // tests/pages/AddUserPage.ts
-import { Page } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
 import { BasePage } from './BasePage';
 
 export interface UserFormData {
@@ -293,15 +323,21 @@ export interface UserFormData {
 }
 
 export class AddUserPage extends BasePage {
-  private readonly nameInput = this.page.getByLabel('Name');
-  private readonly surnameInput = this.page.getByLabel('Surname');
-  private readonly emailInput = this.page.getByLabel('Email');
-  private readonly positionSelect = this.page.getByLabel('Position');
-  private readonly createUserButton = this.page.getByRole('button', { name: 'Create user' });
-  private readonly validationAlert = this.page.getByRole('alert');
+  private readonly nameInput: Locator;
+  private readonly surnameInput: Locator;
+  private readonly emailInput: Locator;
+  private readonly positionSelect: Locator;
+  private readonly createUserButton: Locator;
+  private readonly validationAlert: Locator;
 
   constructor(page: Page) {
     super(page);
+    this.nameInput = page.getByLabel('Name');
+    this.surnameInput = page.getByLabel('Surname');
+    this.emailInput = page.getByLabel('Email');
+    this.positionSelect = page.getByLabel('Position');
+    this.createUserButton = page.getByRole('button', { name: 'Create user' });
+    this.validationAlert = page.getByRole('alert');
   }
 
   async goto() {

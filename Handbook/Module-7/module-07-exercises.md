@@ -37,13 +37,7 @@ Then open a pull request from `exercise/module-07-basic-workflow` → `main` on 
 
 ---
 
-## Exercise 2 — Add browser caching to the workflow
-
-Extend the workflow from Exercise 1 to cache the Playwright browser binaries using `actions/cache@v4`. The cache key should be based on the hash of `package-lock.json`.
-
----
-
-## Exercise 3 — Pass a `BASE_URL` environment variable
+## Exercise 2 — Pass a `BASE_URL` environment variable
 
 1. In `playwright.config.ts`, set `baseURL` to `process.env.BASE_URL ?? 'http://localhost:8081'`.
 2. In the workflow, pass `BASE_URL: http://localhost:8081` as an environment variable to the `npx playwright test` step.
@@ -51,7 +45,7 @@ Extend the workflow from Exercise 1 to cache the Playwright browser binaries usi
 
 ---
 
-## Exercise 4 — Pass a secret to the workflow
+## Exercise 3 — Pass a secret to the workflow
 
 1. In the GitHub repository settings, create a **secret** called `API_KEY` with any value (e.g. `test-secret-123`).
 2. In the workflow, pass `API_KEY: ${{ secrets.API_KEY }}` to the test step.
@@ -61,7 +55,7 @@ Extend the workflow from Exercise 1 to cache the Playwright browser binaries usi
 
 ---
 
-## Exercise 5 — Upload the HTML report as an artifact
+## Exercise 4 — Upload the HTML report as an artifact
 
 Add two steps to the workflow:
 1. Run `npx playwright test` with `continue-on-error: true`.
@@ -69,7 +63,7 @@ Add two steps to the workflow:
 
 ---
 
-## Exercise 6 — Configure retries based on the `CI` environment variable
+## Exercise 5 — Configure retries based on the `CI` environment variable
 
 Update `playwright.config.ts` so that:
 - `retries` is `2` when `process.env.CI` is set.
@@ -79,7 +73,7 @@ In the workflow, ensure the `CI` environment variable is passed to the test step
 
 ---
 
-## Exercise 7 — Load environment-specific `.env` files
+## Exercise 6 — Load environment-specific `.env` files
 
 1. Create three env files in the project root:
    - `.env.local` with `BASE_URL=http://localhost:8081`
@@ -92,3 +86,14 @@ In the workflow, ensure the `CI` environment variable is passed to the test step
    - `npx playwright test` (should use `.env.local`)
    - `ENV=staging npx playwright test` (should fail to connect, confirming the URL switched)
 6. Update the CI workflow step to pass `ENV: staging` as an environment variable.
+
+---
+
+## Exercise 7 — Parametrize the workflow with user inputs
+
+1. Add `workflow_dispatch` to the `on:` block in your workflow, with an `inputs:` section that defines an `environment` parameter.
+2. The `environment` input should be a `choice` type with options: `staging`, and `test`. Set `default` to `test`.
+3. Modify the `ENV` variable assignment in the test step to use `${{ github.event.inputs.environment || 'local' }}` — this reads the user-selected value when manually triggered, or falls back to `test` for automatic runs.
+4. Commit and push to your feature branch.
+5. On GitHub, go to the **Actions** tab, select the **Playwright Tests** workflow, and click **Run workflow**. You should see a dropdown to select the environment. Try selecting `staging` and clicking **Run workflow** — the job should run with `ENV=staging` passed to the test.
+6. Verify in the workflow log that the correct environment was used by checking the step output.

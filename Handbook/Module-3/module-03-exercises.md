@@ -3,7 +3,8 @@
 ## Exercise 1 — Create a UserListPage with private locators and an Is method
 
 Create a Page Object class called `UserListPage` in `tests/pages/UserListPage.ts`. It should:
-- Accept a `Page` as a `private readonly` constructor parameter.
+- Accept a `Page` in the constructor and assign it to a `readonly page: Page` field.
+- Initialize locators inside the constructor using the `page` parameter (not `this.page` in field initializers).
 - Keep all locators as `private readonly` fields — do not expose them publicly.
 - Expose a `goto()` method that navigates to `http://localhost:8081`.
 - Expose a `clickAddNewUser()` Do method that clicks the **"Add new user"** link.
@@ -17,6 +18,7 @@ Write a test that uses the page object to navigate to the home page and asserts 
 
 Create a `TableComponent` class in `tests/pages/components/TableComponent.ts`. It should:
 - Accept a `Page` and a `tableId: string` in its constructor.
+- Initialize table locators inside the constructor.
 - Keep all locators `private`.
 - Expose a `getRowCount()` Get method that returns the number of `tbody tr` rows inside the table.
 - Expose an `isTableVisible()` Is method that returns `true` if the table element is visible.
@@ -45,6 +47,7 @@ Write a test that:
 
 Create `AddUserPage` in `tests/pages/AddUserPage.ts`. It should:
 - Export a `UserFormData` interface with fields: `name`, `surname`, `email`, `position`.
+- Accept a `Page` in the constructor and initialize all locators there.
 - Keep all locators `private`.
 - Expose a `goto()` method.
 - Expose a `fillForm(data: UserFormData)` Do method that fills all form fields.
