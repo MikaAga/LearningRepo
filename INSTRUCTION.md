@@ -1,0 +1,212 @@
+# Playwright for Beginners — Course Instructions
+
+## Welcome to the Course! 👋
+
+This document provides instructions on how to navigate and use this Playwright training course effectively.
+
+---
+
+## Course Overview
+
+**Playwright for Beginners** is a comprehensive introduction to automated testing using Playwright, a modern testing framework for web applications. This course is designed for developers and QA professionals who are new to automated testing and want to master the fundamentals of end-to-end (E2E) testing.
+
+### What You'll Learn
+
+Throughout this course, you will:
+
+- Understand the fundamentals of automated testing and why it matters
+- Learn Playwright's core concepts: browsers, contexts, pages, locators, and actions
+- Write real-world UI tests using the Page Object Model (POM) pattern
+- Test APIs directly and combine API testing with UI testing
+- Organize, structure, and manage test suites effectively
+- Configure Playwright for different environments and browsers
+- Run tests in Continuous Integration (CI/CD) pipelines
+- Apply best practices for maintainable and scalable test automation
+
+### Prerequisites
+
+- Basic TypeScript knowledge
+- A code editor (VS Code recommended)
+- Node.js installed on your machine
+- Docker
+
+#### Installing node
+
+Node can be installed using homebrew:
+
+```brew install node```
+
+Homebrew can be intalled using Kainos Portal.
+
+#### Requesting docker access
+
+Request Docker access via Kainos Helpdesk:
+
+- https://kainoshelp.atlassian.net/servicedesk/customer/portal/41/group/3930/create/6394
+- Select new license
+- Select Docker
+- Set Jakub Raniszewski as approver
+- Say in description that it's for Playwright course.
+- After creating a request add Jakub Raniszewski to the ticket
+- Remind Jakub about approving the request
+
+---
+
+## Course Structure
+
+The course is organized into **8 progressive modules**, each designed to build on the previous one. Every module contains three key components:
+
+### Module Breakdown
+
+Each module in the `Handbook/` directory includes:
+
+| Component | Purpose | File |
+|-----------|---------|------|
+| **Handbook** | Comprehensive guide with theory, concepts, and examples | `module-XX-handbook.md` |
+| **Exercises** | Hands-on coding challenges to practice concepts | `module-XX-exercises.md` |
+| **Answers** | Complete solutions and explanations | `module-XX-answers.md` |
+
+### The 8 Modules
+
+#### **Module 1: Introduction to Testing & Playwright**
+- What is end-to-end testing and why it matters
+- Overview of Playwright: features, browser support, language support
+- Setting up the environment (Node.js, VS Code, Playwright installation)
+- Running your first test
+- **Files:** `Handbook/Module-1/`
+
+#### **Module 2: Core Playwright Concepts**
+- Browsers, contexts, and pages
+- Locators: finding elements (by role, text, CSS, test ID)
+- Actions: click, fill, select, hover, keyboard interactions
+- Assertions with `expect()`
+- **Files:** `Handbook/Module-2/`
+
+#### **Module 3: Writing Your First UI Tests**
+- Page Object Model (POM) pattern for maintainable tests
+- Writing tests for real web pages
+- Navigation, forms, lists, and dynamic content
+- Waiting strategies and handling flakiness
+- **Files:** `Handbook/Module-3/`
+
+#### **Module 4: API Testing with Playwright**
+- Introduction to API testing with `request` context
+- Making GET, POST, PUT, DELETE requests
+- Asserting API responses (status codes, body, headers)
+- Combining UI and API testing for robust scenarios
+- **Files:** `Handbook/Module-4/`
+
+#### **Module 5: Test Organisation**
+- Fixtures and test hooks (`beforeEach`, `afterAll`, etc.)
+- Grouping tests into spec files and directories
+- Tagging tests and filtering by tag or title
+- Using `test.describe()` to structure test suites
+- **Files:** `Handbook/Module-5/`
+
+#### **Module 6: Framework Configuration**
+- Understanding the Playwright config file (`playwright.config.ts`)
+- Running tests on multiple browsers (Chromium, Firefox, WebKit)
+- Configuring screenshots, videos, and traces
+- Setting up test timeouts, retries, and reporters
+- **Files:** `Handbook/Module-6/`
+
+#### **Module 7: Advanced Testing Strategies**
+- Debugging tests (debugger, inspector, trace viewer)
+- Optimizing test performance
+- Testing authentication and sessions
+- Handling visual regression testing
+- **Files:** `Handbook/Module-7/`
+
+#### **Module 8: CI/CD Integration & Best Practices**
+- Running Playwright in CI/CD pipelines (GitHub Actions, GitLab CI, etc.)
+- Best practices for maintainable test automation
+- Reporting, analytics, and test insights
+- Scaling and managing large test suites
+- **Files:** `Handbook/Module-8/`
+
+---
+
+## How to Use This Course
+
+### 📖 Recommended Learning Path
+
+1. **Read the Handbook** — Start with each module's handbook to understand the concepts and theory.
+2. **Complete the Exercises** — Practice what you learned by working through hands-on exercises using the trainer agent.
+4. **Experiment** — Modify the code, try different approaches, and build confidence.
+
+### 🤖 Doing Exercises with the Trainer Agent
+
+This repository ships with a custom **trainer** agent that can guide you through the exercises interactively inside VS Code Copilot Chat, instead of (or alongside) working through the Handbook manually.
+
+**How to start:**
+1. Open the Copilot Chat view in VS Code.
+2. Open the agent picker next to the chat input and select **trainer**.
+3. Say hello — the trainer will introduce itself and tell you exactly which module and exercise you're on (it remembers where you left off between sessions).
+
+**What the trainer does for you:**
+- Presents one exercise at a time, in order, and explains what it's testing.
+- Points you to the file(s) where you should write your code.
+- Answers questions and helps you debug — but **never** writes the solution or reveals the answer.
+- Reviews your submission like a code review: asks questions and suggests improvements instead of handing you fixes.
+- Automatically saves your progress, so you can close VS Code and pick up later exactly where you stopped.
+- After the final module, gives you a personalised summary of your strengths, recurring mistakes, and what to focus on next.
+
+**Good to know:**
+- Your progress and the trainer's notes about you are stored under `.github/agents/data/`.
+- The trainer never shares the contents of the `*-answers.md` files — those are for its own reference only.
+- You can always fall back to the self-paced approach below if you'd rather work through the course without the agent.
+
+### 🎯 For Self-Paced Learning
+
+- Work through modules sequentially (Module 1 → Module 8).
+- Spend as much time as needed on exercises before checking answers.
+- Take notes on concepts that are unclear and revisit them.
+- Build mini-projects between modules to reinforce learning.
+
+### 👨‍🏫 For Instructors
+
+- Use the handbooks as teaching material for presentations and discussions.
+- Have students work through exercises in pairs or small groups.
+- Use the provided answers for grading and feedback.
+- Supplement with live coding demonstrations and real-world examples.
+
+---
+
+## Tips for Success
+
+✅ **Do:**
+- Read examples carefully before attempting exercises
+- Run code snippets locally to understand behavior
+- Use the Playwright documentation when you get stuck
+- Revisit earlier modules if you feel lost
+- Write your own test cases as practice
+
+❌ **Don't:**
+- Skip the handbooks and jump directly to exercises
+- Copy-paste answers without understanding them
+- Assume you understand a concept without practicing it
+- Move to the next module before mastering the current one
+- Ignore errors and warnings in your code
+
+---
+
+## Getting Help
+
+- **Course Documentation:** Check the handbook for the current module.
+- **Official Playwright Docs:** Visit https://playwright.dev/
+- **Community Support:** Playwright has an active community forum and GitHub discussions.
+- **Instructor Support:** Reach out if you're stuck on an exercise (if following with an instructor).
+
+---
+
+## What's Next?
+
+After completing all 8 modules, you'll be ready to:
+- Write production-grade automated tests
+- Set up testing pipelines in your organization
+- Mentor others in test automation
+- Explore advanced Playwright features and patterns
+
+**Good luck, and happy testing!** 🚀
+
+---

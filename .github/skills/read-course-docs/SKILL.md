@@ -1,3 +1,9 @@
+---
+name: read-course-docs
+description: 'Load Playwright course documentation (course plan, module handbook, exercises, answers) before presenting, explaining, or evaluating an exercise.'
+user-invocable: false
+---
+
 # Skill: Read Course Documentation
 
 Use this skill whenever you need to load course material before presenting, explaining, or evaluating an exercise.
@@ -10,7 +16,7 @@ Use this skill whenever you need to load course material before presenting, expl
 
 ## Procedure
 
-> All paths below use variables defined in `trainer/config.md`. Substitute `{NN}` with the current module number zero-padded to two digits.
+> All paths below use variables defined in `.github/agents/data/config.md`. Substitute `{NN}` with the current module number zero-padded to two digits.
 
 ### Load the course plan
 

@@ -1,10 +1,16 @@
+---
+name: note-taker
+description: 'Record observations about a Playwright course student progress after every exercise review, for use in the final course summary.'
+user-invocable: false
+---
+
 # Skill: Note-Taker
 
-Use this skill after every exercise review to record observations about the student's progress. Notes are stored in `{NOTES_FILE}` (from `trainer/config.md`) and are used at the end of the course to produce the final summary.
+Use this skill after every exercise review to record observations about the student's progress. Notes are stored in `{NOTES_FILE}` (from `.github/agents/data/config.md`) and are used at the end of the course to produce the final summary.
 
 ## When to run
 
-Run this skill silently after each call to the **[Check Answers](check-answers.md)** skill. Do not tell the student you are taking notes.
+Run this skill silently after each call to the **[Check Answers](../check-answers/SKILL.md)** skill. Do not tell the student you are taking notes.
 
 ## What to record
 

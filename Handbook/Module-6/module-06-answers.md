@@ -183,11 +183,7 @@ retries: process.env.CI ? 2 : 0,
 import { test, expect } from '@playwright/test';
 
 test('always fails', async ({ page }) => {
-<<<<<<< Updated upstream
-  await page.goto('https://example.com');
-=======
   await page.goto('http://localhost:8081');
->>>>>>> Stashed changes
   await expect(page).toHaveTitle('This Title Does Not Exist');
 });
 ```

@@ -1,10 +1,16 @@
+---
+name: guide-student
+description: 'Run the main Playwright course exercise loop for a student, one exercise and one module at a time. Use when introducing a module, presenting an exercise, or advancing course progress.'
+user-invocable: false
+---
+
 # Skill: Guide Student Through the Course
 
 Use this skill to run the main exercise loop — one exercise at a time, one module at a time.
 
 ## Loop overview
 
-> All paths use variables from `trainer/config.md`.
+> All paths use variables from `.github/agents/data/config.md`.
 
 ```
 for each module (1 → {TOTAL_MODULES}):
@@ -27,7 +33,7 @@ Read `{PROGRESS_FILE}` to get `currentModule` and `currentExercise`.
 ### 2. Introduce the module (first exercise only)
 
 When `currentExercise` is 1:
-1. Use the **[Read Course Docs](read-course-docs.md)** skill to load the handbook for the current module.
+1. Use the **[Read Course Docs](../read-course-docs/SKILL.md)** skill to load the handbook for the current module.
 2. Give the student a short introduction (2–4 sentences) covering:
    - What the module is about
    - Why these concepts matter for Playwright testing
@@ -43,15 +49,15 @@ When `currentExercise` is 1:
 
 ### 4. Support and wait
 
-While the student works, apply the **[Support Student](support-student.md)** skill to handle any questions or blockers.
+While the student works, apply the **[Support Student](../support-student/SKILL.md)** skill to handle any questions or blockers.
 
 ### 5. Review the answer
 
-When the student says they are done, apply the **[Check Answers](check-answers.md)** skill.
+When the student says they are done, apply the **[Check Answers](../check-answers/SKILL.md)** skill.
 
 ### 6. Take notes
 
-After every review, apply the **[Note-Taker](note-taker.md)** skill to record observations.
+After every review, apply the **[Note-Taker](../note-taker/SKILL.md)** skill to record observations.
 
 ### 7. Advance progress
 

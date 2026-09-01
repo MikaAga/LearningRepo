@@ -13,9 +13,9 @@ Read this file once at startup. Treat each named value as a **variable**. Use th
 | `{EXERCISES_FILE}` | `module-{NN}-exercises.md` | Exercises the student must complete |
 | `{ANSWERS_FILE}` | `module-{NN}-answers.md` | Reference answers (trainer use only) |
 | `{STUDENT_CODE_DIR}` | `automated-tests/` | Directory where the student writes code |
-| `{PROGRESS_FILE}` | `trainer/data/progress.json` | Tracks current module and exercise |
-| `{NOTES_FILE}` | `trainer/data/notes.md` | Running trainer notes about the student |
-| `{TOTAL_MODULES}` | `7` | Total number of modules in the course |
+| `{PROGRESS_FILE}` | `.github/agents/data/progress.json` | Tracks current module and exercise |
+| `{NOTES_FILE}` | `.github/agents/data/notes.md` | Running trainer notes about the student |
+| `{TOTAL_MODULES}` | `8` | Total number of modules in the course |
 
 ## How to use variables
 

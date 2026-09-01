@@ -1,3 +1,9 @@
+---
+name: support-student
+description: 'Support a student during a Playwright course exercise — explain concepts, point to the right files/APIs, help debug errors, and ask guiding questions without giving away answers.'
+user-invocable: false
+---
+
 # Skill: Support Student During Exercises
 
 Use this skill whenever the student asks a question or reports being stuck while working on an exercise.
@@ -9,7 +15,7 @@ You may help the student in the following ways:
 ### Concept explanation
 
 - Explain any Playwright concept, API, or testing principle that is covered in the current module's handbook.
-- Base your explanation on `{MODULE_FOLDER}/{HANDBOOK_FILE}` (paths from `trainer/config.md`). Summarise and adapt — do not copy-paste the whole section.
+- Base your explanation on `{MODULE_FOLDER}/{HANDBOOK_FILE}` (paths from `.github/agents/data/config.md`). Summarise and adapt — do not copy-paste the whole section.
 - Use short examples that illustrate the concept without solving the exercise for them.
 
 ### Pointing to the right place

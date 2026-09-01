@@ -1,10 +1,16 @@
+---
+name: summary
+description: 'Produce a personalised end-of-course summary for a student once all Playwright course modules are completed, based on trainer notes.'
+user-invocable: false
+---
+
 # Skill: Summary
 
 Use this skill only after all `{TOTAL_MODULES}` modules are completed. Produce a personalised end-of-course summary for the student based on the notes recorded throughout the course.
 
 ## Step 1 — Read the notes
 
-Read `{NOTES_FILE}` (from `trainer/config.md`) in full. Identify:
+Read `{NOTES_FILE}` (from `.github/agents/data/config.md`) in full. Identify:
 - Recurring strengths across multiple modules
 - Recurring mistakes or areas of confusion
 - Any notable turning points (concepts that were hard but then clicked)
