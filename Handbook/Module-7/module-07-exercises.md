@@ -1,5 +1,33 @@
 # Module 7: Exercises
 
+## Setup — Start This Module From a Clean Repository
+
+The exercises in Modules 1–6 pointed Playwright at a local test application (`http://localhost:8081`) running in Docker on your machine. A GitHub Actions runner has no access to that application, so any pipeline built against that URL will fail — not because of a mistake in your workflow, but because the target simply doesn't exist in CI.
+
+To fix this, this module resets to Playwright's own default setup, which targets the public site `https://playwright.dev/` — a real target the CI runner can reach. Before starting Exercise 1:
+
+1. **Commit your work from Modules 1–6** so nothing is lost:
+   ```bash
+   git add .
+   git commit -m "Complete modules 1-6 exercises"
+   ```
+2. **Checkout `main`** to return to the original, unmodified course state:
+   ```bash
+   git checkout main
+   ```
+3. **Create a new branch from `main`** so this module starts from a clean repo, isolated from your earlier work:
+   ```bash
+   git checkout -b training/module-07-ci
+   ```
+4. **Re-initialize Playwright** to restore the default configuration and demo test:
+   ```bash
+   npm init playwright@latest
+   ```
+   This overwrites `playwright.config.ts` with the default config (no hardcoded `baseURL`) and `tests/example.spec.ts` with a test that navigates to `https://playwright.dev/`.
+5. **Continue through the exercises below** using this default setup. Every exercise in this module targets `https://playwright.dev/`, so the pipeline can run successfully with no local dependencies.
+
+---
+
 ## Exercise 1 — Create a basic GitHub Actions workflow
 
 > **Important — applies to all exercises in this module:** Never push directly to `main`. For each exercise, create a feature branch, push it to GitHub, and open a pull request targeting `main`. The workflow is configured to trigger on pull requests to `main`, so the pipeline will run automatically when the PR is opened or updated.
@@ -39,9 +67,9 @@ Then open a pull request from `exercise/module-07-basic-workflow` → `main` on 
 
 ## Exercise 2 — Pass a `BASE_URL` environment variable
 
-1. In `playwright.config.ts`, set `baseURL` to `process.env.BASE_URL ?? 'http://localhost:8081'`.
-2. In the workflow, pass `BASE_URL: http://localhost:8081` as an environment variable to the `npx playwright test` step.
-3. Write a test that uses `page.goto('/')` (relative path) and asserts the page title is `"Journey Blog"`.
+1. In `playwright.config.ts`, set `baseURL` to `process.env.BASE_URL ?? 'https://playwright.dev'`.
+2. In the workflow, pass `BASE_URL: https://playwright.dev` as an environment variable to the `npx playwright test` step.
+3. Write a test that uses `page.goto('/')` (relative path) and asserts the page title contains `"Playwright"`.
 
 ---
 
@@ -69,31 +97,32 @@ Update `playwright.config.ts` so that:
 - `retries` is `2` when `process.env.CI` is set.
 - `retries` is `0` otherwise.
 
-In the workflow, ensure the `CI` environment variable is passed to the test step. Write a test that always fails, run it locally with `CI=true npx playwright test`, and verify it is attempted three times in the output.
+In the workflow, ensure the `CI` environment variable is passed to the test step. To see retries in action, temporarily break one of your existing tests — for example, change the title assertion in `tests/example.spec.ts` to expect a title that doesn't exist — so it always fails. Run it locally with `CI=true npx playwright test` and verify it is attempted three times in the output. Once you've confirmed the retries, revert the assertion back to its original, passing value.
 
 ---
 
 ## Exercise 6 — Load environment-specific `.env` files
 
 1. Create three env files in the project root:
-   - `.env.local` with `BASE_URL=http://localhost:8081`
-   - `.env.staging` with `BASE_URL=https://staging.example.com`
-   - `.env.test` with `BASE_URL=https://test.example.com`
-2. Update `playwright.config.ts` to read the `ENV` environment variable (defaulting to `'local'`) and load the matching `.env.{ENV}` file using `dotenv` and `path.resolve`.
+   - `.env.node` with `BASE_URL=https://playwright.dev`
+   - `.env.java` with `BASE_URL=https://playwright.dev/java`
+   - `.env.python` with `BASE_URL=https://playwright.dev/python`
+2. Update `playwright.config.ts` to read the `ENV` environment variable (defaulting to `'node'`) and load the matching `.env.{ENV}` file using `dotenv` and `path.resolve`.
 3. Remove any hardcoded fallback from `baseURL` — it should come entirely from the loaded env file.
-4. Write a test that navigates to `'/'` and asserts the page title is `'Journey Blog'`.
+4. Write a test that navigates to `'/'` and asserts the page title contains `'Playwright'`.
 5. Verify the setup works locally by running:
-   - `npx playwright test` (should use `.env.local`)
-   - `ENV=staging npx playwright test` (should fail to connect, confirming the URL switched)
-6. Update the CI workflow step to pass `ENV: staging` as an environment variable.
+   - `npx playwright test` (should use `.env.node` → `https://playwright.dev`)
+   - `ENV=java npx playwright test` (should use `.env.java` → `https://playwright.dev/java`)
+   - `ENV=python npx playwright test` (should use `.env.python` → `https://playwright.dev/python`)
+6. Update the CI workflow step to pass `ENV: node` as an environment variable, so the pipeline runs against the real site and passes.
 
 ---
 
 ## Exercise 7 — Parametrize the workflow with user inputs
 
 1. Add `workflow_dispatch` to the `on:` block in your workflow, with an `inputs:` section that defines an `environment` parameter.
-2. The `environment` input should be a `choice` type with options: `staging`, and `test`. Set `default` to `test`.
-3. Modify the `ENV` variable assignment in the test step to use `${{ github.event.inputs.environment || 'local' }}` — this reads the user-selected value when manually triggered, or falls back to `test` for automatic runs.
+2. The `environment` input should be a `choice` type with options: `node`, `java`, and `python`. Set `default` to `node`.
+3. Modify the `ENV` variable assignment in the test step to use `${{ github.event.inputs.environment || 'node' }}` — this reads the user-selected value when manually triggered, or falls back to `node` for automatic runs.
 4. Commit and push to your feature branch.
-5. On GitHub, go to the **Actions** tab, select the **Playwright Tests** workflow, and click **Run workflow**. You should see a dropdown to select the environment. Try selecting `staging` and clicking **Run workflow** — the job should run with `ENV=staging` passed to the test.
+5. On GitHub, go to the **Actions** tab, select the **Playwright Tests** workflow, and click **Run workflow**. You should see a dropdown to select the environment. Try selecting `java` and clicking **Run workflow** — the job should run with `ENV=java` passed to the test.
 6. Verify in the workflow log that the correct environment was used by checking the step output.

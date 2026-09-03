@@ -1,5 +1,7 @@
 # Module 7: Answers
 
+> These answers assume a clean repository created via `npm init playwright@latest` (see the **Setup** section in `module-07-exercises.md`), so every example targets the public site `https://playwright.dev/` — a real target reachable from the CI runner.
+
 ## Exercise 1 — Create a basic GitHub Actions workflow
 
 ```yaml
@@ -48,7 +50,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests',
   use: {
-    baseURL: process.env.BASE_URL ?? 'http://localhost:8081',
+    baseURL: process.env.BASE_URL ?? 'https://playwright.dev',
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
@@ -62,7 +64,7 @@ import { test, expect } from '@playwright/test';
 
 test('relative goto resolves via BASE_URL', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveTitle('Test Application');
+  await expect(page).toHaveTitle(/Playwright/);
 });
 ```
 
@@ -71,10 +73,10 @@ test('relative goto resolves via BASE_URL', async ({ page }) => {
 - name: Run Playwright tests
   run: npx playwright test
   env:
-    BASE_URL: http://localhost:8081
+    BASE_URL: https://playwright.dev
 ```
 
-**Explanation:** Using `process.env.BASE_URL` with a fallback (`??`) means the config works both locally (without the variable set, defaulting to `http://localhost:8081`) and in CI (where the workflow provides it). This is the key pattern for environment-aware configuration: the same test file and config file work against localhost, staging, and production simply by changing the environment variable — no code changes required.
+**Explanation:** Using `process.env.BASE_URL` with a fallback (`??`) means the config works both locally (without the variable set, defaulting to `https://playwright.dev`) and in CI (where the workflow provides it). This is the key pattern for environment-aware configuration: the same test file and config file work against different environments simply by changing the environment variable — no code changes required. Unlike a locally hosted app, `https://playwright.dev` is reachable from the CI runner, so the pipeline can actually pass.
 
 ---
 
@@ -147,11 +149,12 @@ export default defineConfig({
 ```
 
 ```ts
-// tests/always-fails.spec.ts
+// tests/example.spec.ts — temporarily broken to observe retries
 import { test, expect } from '@playwright/test';
 
-test('always fails — retry demo', async ({ page }) => {
-  await page.goto('http://localhost:8081');
+test('has title', async ({ page }) => {
+  await page.goto('https://playwright.dev/');
+  // temporarily wrong on purpose — revert to /Playwright/ once you've seen the retries
   await expect(page).toHaveTitle('Wrong Title That Does Not Exist');
 });
 ```
@@ -159,12 +162,12 @@ test('always fails — retry demo', async ({ page }) => {
 Local simulation:
 
 ```bash
-CI=true npx playwright test tests/always-fails.spec.ts
+CI=true npx playwright test tests/example.spec.ts
 ```
 
-Terminal output will show `3/3` attempts: one initial run plus two retries.
+Terminal output will show `3/3` attempts: one initial run plus two retries. Once confirmed, revert the assertion back to `await expect(page).toHaveTitle(/Playwright/);` so the test passes again.
 
-**Explanation:** Retries in CI compensate for genuine flakiness (network timeouts, race conditions in animations). Keeping retries at `0` locally gives instant feedback and prevents hiding bugs. The `process.env.CI` pattern is recognised by most CI platforms which set this variable automatically, so you often don't need to set it explicitly in the workflow — but doing so makes the intention explicit in your config.
+**Explanation:** Retries in CI compensate for genuine flakiness (network timeouts, race conditions in animations). Keeping retries at `0` locally gives instant feedback and prevents hiding bugs. Breaking an existing test rather than adding a new dedicated one keeps the suite clean — the retry mechanism is a config-level concern, not something that needs its own permanent test file. The `process.env.CI` pattern is recognised by most CI platforms which set this variable automatically, so you often don't need to set it explicitly in the workflow — but doing so makes the intention explicit in your config.
 
 ---
 
@@ -173,14 +176,14 @@ Terminal output will show `3/3` attempts: one initial run plus two retries.
 **Env files:**
 
 ```bash
-# .env.local
-BASE_URL=http://localhost:8081
+# .env.node
+BASE_URL=https://playwright.dev
 
-# .env.staging
-BASE_URL=https://staging.example.com
+# .env.java
+BASE_URL=https://playwright.dev/java
 
-# .env.test
-BASE_URL=https://test.example.com
+# .env.python
+BASE_URL=https://playwright.dev/python
 ```
 
 **`playwright.config.ts`:**
@@ -190,7 +193,7 @@ import { defineConfig, devices } from '@playwright/test';
 import dotenv from 'dotenv';
 import path from 'path';
 
-const env = process.env.ENV ?? 'local';
+const env = process.env.ENV ?? 'node';
 dotenv.config({ path: path.resolve(__dirname, `.env.${env}`) });
 
 export default defineConfig({
@@ -211,16 +214,16 @@ import { test, expect } from '@playwright/test';
 
 test('home page loads from configured environment', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveTitle('Journey Blog');
+  await expect(page).toHaveTitle(/Playwright/);
 });
 ```
 
 **Running locally:**
 
 ```bash
-npx playwright test               # loads .env.local → http://localhost:8081
-ENV=staging npx playwright test   # loads .env.staging → https://staging.example.com
-ENV=test npx playwright test      # loads .env.test → https://test.example.com
+npx playwright test              # loads .env.node → https://playwright.dev (passes)
+ENV=java npx playwright test     # loads .env.java → https://playwright.dev/java (passes)
+ENV=python npx playwright test   # loads .env.python → https://playwright.dev/python (passes)
 ```
 
 **CI workflow step:**
@@ -229,10 +232,10 @@ ENV=test npx playwright test      # loads .env.test → https://test.example.com
 - name: Run Playwright tests
   run: npx playwright test
   env:
-    ENV: staging
+    ENV: node
 ```
 
-**Explanation:** `dotenv.config({ path: ... })` loads the specified file into `process.env` before `defineConfig` evaluates. The `ENV` variable acts as a selector — it never appears in test files, only in the config. This means the entire test suite can be pointed at any environment without touching a single line of test code. In CI, setting `ENV` in the workflow step is all that is needed to switch from local to staging to test. Keep `.env.local` in `.gitignore` since it may contain personal or sensitive values; environment files with only public URLs (staging, test) may be committed safely.
+**Explanation:** `dotenv.config({ path: ... })` loads the specified file into `process.env` before `defineConfig` evaluates. The `ENV` variable acts as a selector — it never appears in test files, only in the config. This means the entire test suite can be pointed at any environment without touching a single line of test code. Unlike placeholder domains, `.env.node`, `.env.java`, and `.env.python` all point at real, working pages on `playwright.dev`, so every run actually passes and exercises a genuinely different page per language. In CI, `ENV: node` selects the Node.js docs page. Keep any `.env.*` file containing credentials in `.gitignore`; files with only public URLs may be committed safely.
 
 ---
 
@@ -253,10 +256,11 @@ on:
         description: 'Target environment for tests'
         required: true
         type: choice
-        default: test
+        default: node
         options:
-          - staging
-          - test
+          - node
+          - java
+          - python
 
 jobs:
   test:
@@ -279,7 +283,7 @@ jobs:
         run: npx playwright test
         continue-on-error: true
         env:
-          ENV: ${{ github.event.inputs.environment || 'test' }}
+          ENV: ${{ github.event.inputs.environment || 'node' }}
           CI: true
 
       - name: Upload report
@@ -291,4 +295,4 @@ jobs:
           retention-days: 30
 ```
 
-**Explanation:** The `workflow_dispatch:` event with `inputs:` allows users to trigger the workflow manually from GitHub's **Actions** tab and select a value from a dropdown. The `environment` input is of type `choice` with three options corresponding to the `.env.{ENV}` files created in Exercise 6. In the test step, `${{ github.event.inputs.environment || 'local' }}` reads the selected value when manually triggered; for automatic runs (push/PR), `github.event.inputs.environment` is empty so the fallback `'local'` is used. This allows the same workflow to test against different environments without any code changes — just select the environment in GitHub and run.
+**Explanation:** The `workflow_dispatch:` event with `inputs:` allows users to trigger the workflow manually from GitHub's **Actions** tab and select a value from a dropdown. The `environment` input is of type `choice` with three options corresponding to the `.env.{ENV}` files created in Exercise 6, each pointing at a real Playwright language docs page. In the test step, `${{ github.event.inputs.environment || 'node' }}` reads the selected value when manually triggered; for automatic runs (push/PR), `github.event.inputs.environment` is empty so the fallback `'node'` is used. This allows the same workflow to test against different Playwright docs pages without any code changes — just select the language in GitHub and run.
