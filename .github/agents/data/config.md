@@ -6,7 +6,7 @@ Read this file once at startup. Treat each named value as a **variable**. Use th
 
 | Variable | Value | Description |
 |----------|-------|-------------|
-| `{COURSE_PLAN}` | `course-plan.md` | High-level course plan |
+| `{COURSE_PLAN}` | `.github/agents/data/course-plan.md` | High-level course plan |
 | `{HANDBOOK_ROOT}` | `Handbook/` | Root directory for all course materials |
 | `{MODULE_FOLDER}` | `Handbook/Module-{NN}` | Folder for a specific module |
 | `{HANDBOOK_FILE}` | `module-{NN}-handbook.md` | Theory and examples for a module |

@@ -50,6 +50,52 @@ Request Docker access via Kainos Helpdesk:
 - After creating a request add Jakub Raniszewski to the ticket
 - Remind Jakub about approving the request
 
+#### Create a branch dedicated for your training
+
+**Why create a branch?**
+
+It's important to create a dedicated branch for your training exercises to:
+- **Protect the master branch** — Keep the main branch clean and stable for reference
+- **Avoid conflicts** — Prevent your exercise changes from conflicting with updates to the course material
+- **Collaborate safely** — Allow other students or instructors to work on the master branch without your local changes interfering
+- **Experiment freely** — You can make mistakes, revert changes, and try different approaches without fear of breaking the shared codebase
+- **Easy cleanup** — When you're done with exercises, you can simply delete the branch without leaving behind clutter
+
+**How to create and use a training branch:**
+
+1. **Create a new branch** from the master branch:
+   ```bash
+   git branch
+   git pull
+   git checkout -b training/your-name
+   ```
+   Replace `your-name` with your actual name or identifier (e.g., `training/jakub`, `training/qa-team`).
+
+2. **Work on your exercises** in this branch:
+   - All your test files, changes, and experiments go here
+   - Make commits as you complete each exercise
+   - The master/main branch remains untouched
+
+3. **Push your branch** to keep it backed up (optional but recommended):
+   ```bash
+   git push -u origin training/your-name
+   ```
+4. **Commit changes once a while** if needed (for each module/exercise):
+   ```bash
+   git add .
+   git commit -m "finished exercise 1"
+   ```
+5. **Reset changes to the last commit** if needed:
+   ```bash
+   git reset --HARD
+   ```
+   BE CAREFUL, this is going to remove all your ongoing changes
+
+**Good to know:**
+- Your training branch is completely independent — changes you make there won't affect the master branch
+- When you're ready to explore new modules or if the course material updates, you can always pull the latest changes from main without losing your exercise work
+- If you want to keep your exercise work after the course, your branch will remain in your local repository or on GitHub (if pushed)
+
 #### Setting up the Test Application
 
 A test application is included for practicing automated tests throughout the course. It's a web application for managing users and their roles.

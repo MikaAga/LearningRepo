@@ -4,7 +4,7 @@
 
 Follow these steps to create a new Playwright project from scratch:
 
-1. Create a new empty folder for your project and open a terminal inside it.
+1. Make sure you created a branch dedicated for your training. Please note that Playwright code created during exercises will be placed in the root of the training.
 2. Run the following command and follow the prompts, selecting **TypeScript** as the language and accepting the defaults for all other options:
    ```bash
    npm init playwright@latest
