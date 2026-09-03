@@ -77,7 +77,7 @@ import { test, expect } from '@playwright/test';
 test('Add User page loads correctly', async ({ page }) => {
   await page.goto('http://localhost:8081/add-user.html');
   await expect(page).toHaveURL(/add-user/);
-  await expect(page.locator('h1')).toHaveText('Add new user');
+  await expect(page.locator('h2')).toHaveText('Add new user');
 });
 ```
 
@@ -87,16 +87,13 @@ Run command:
 npx playwright test tests/add-user.spec.ts
 ```
 
-**Explanation:** This test combines two assertions on the same navigation. `toHaveURL(/add-user/)` checks the URL contains "add-user"; `toHaveText('Add new user')` checks the `<h1>` element's text exactly. Running a single file with the CLI (`npx playwright test <path>`) is useful when iterating on one area without running the whole suite.
+**Explanation:** This test combines two assertions on the same navigation. `toHaveURL(/add-user/)` checks the URL contains "add-user"; `toHaveText('Add new user')` checks the `<h2>` element's text exactly. Running a single file with the CLI (`npx playwright test <path>`) is useful when iterating on one area without running the whole suite.
 
 ---
 
 ## Exercise 6 — Use `--headed` mode
 
 ```ts
-// Command used: npx playwright test tests/url-check.spec.ts --headed
-// In headed mode the browser window opens visibly and closes after the test.
-
 import { test, expect } from '@playwright/test';
 
 test('homepage URL is correct', async ({ page }) => {
@@ -105,6 +102,8 @@ test('homepage URL is correct', async ({ page }) => {
 });
 ```
 
+Ask user which command did student run via the chat.
+
 **Explanation:** By default Playwright runs in **headless** mode — no visible browser window. Adding `--headed` makes the browser window appear, which is helpful when learning or debugging. You can see the page load in real time. The test code itself does not change; only the execution mode differs.
 
 ---
@@ -112,9 +111,6 @@ test('homepage URL is correct', async ({ page }) => {
 ## Exercise 7 — Run tests in UI mode
 
 ```ts
-// I noticed that each `await` call appears as a separate step in the UI mode timeline,
-// showing exactly how long each action took (e.g., goto, assertion).
-
 import { test, expect } from '@playwright/test';
 
 test('homepage has exact title', async ({ page }) => {
@@ -122,5 +118,7 @@ test('homepage has exact title', async ({ page }) => {
   await expect(page).toHaveTitle('Test Application');
 });
 ```
+
+Ask user which command did student run via the chat.
 
 **Explanation:** Playwright's UI mode (`npx playwright test --ui`) provides a graphical interface showing all test files and individual tests. When you run a test you can inspect each step in the timeline, see before/after screenshots, and view the DOM at any point. This makes it far easier to understand what your test is doing compared to reading terminal output alone.

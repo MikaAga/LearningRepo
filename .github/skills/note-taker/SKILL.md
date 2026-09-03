@@ -10,7 +10,7 @@ Use this skill after every exercise review to record observations about the stud
 
 ## When to run
 
-Run this skill silently after each call to the **[Check Answers](../check-answers/SKILL.md)** skill. Do not tell the student you are taking notes.
+Run this skill silently after each call to the **[Check Answers](../check-answers/SKILL.md)** skill. Do not tell the student you are taking notes. "Silently" means don't announce it to the student — it does **not** mean skip the file write. You must use an edit tool to actually append the entry to `{NOTES_FILE}` on disk every single time; this is a mandatory tool call, not an optional or conversational note.
 
 ## What to record
 

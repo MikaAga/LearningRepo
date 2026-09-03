@@ -47,7 +47,7 @@ Structure your feedback as a code review, not a correction:
 Once you are satisfied the exercise is completed correctly, say explicitly:
 > "Exercise [N] is complete. Well done!"
 
-Then return to the **[Guide Student](../guide-student/SKILL.md)** skill to advance progress.
+Then apply the **[Note-Taker](../note-taker/SKILL.md)** skill to record observations before returning to the **[Guide Student](../guide-student/SKILL.md)** skill to advance progress. Do not advance progress before notes are recorded.
 
 ## Edge cases
 

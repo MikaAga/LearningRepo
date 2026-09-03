@@ -50,6 +50,76 @@ Request Docker access via Kainos Helpdesk:
 - After creating a request add Jakub Raniszewski to the ticket
 - Remind Jakub about approving the request
 
+#### Setting up the Test Application
+
+A test application is included for practicing automated tests throughout the course. It's a web application for managing users and their roles.
+
+> **Note:** The test application repository contains a comprehensive README with all setup and configuration details. The instructions below are a quick-start guide.
+
+**Clone the test application repository:**
+
+First, clone the test application from GitHub:
+```
+git clone https://github.com/KainosSoftwareLtd/test-application
+cd test-application
+```
+
+**To set up the test application locally:**
+
+1. Ensure Docker Desktop is installed on your machine (if you haven't already, request Docker access as described above)
+2. Navigate to the test application project directory
+3. Create a `.env` file in the root directory with the following content (or use these default values):
+   ```
+   DB_HOST=db
+   DB_USER=user
+   DB_PASSWORD=password
+   DB_NAME=user
+   DB_PORT=5432
+   ```
+4. Run the application using Docker Compose:
+   ```
+   docker compose up -d --build
+   ```
+5. The application will start automatically
+
+**To stop the application:**
+```
+docker compose down
+```
+
+**To start the application again after stopping:**
+```
+docker compose up -d --build
+```
+
+**Application Access:**
+- Frontend: http://localhost:8081
+- Backend API: http://localhost:8080
+- Database Admin (Adminer): http://localhost:8085
+
+**Initial Database Setup:**
+1. Open Adminer at http://localhost:8085
+2. Login with your `.env` credentials (default: user/password)
+3. Execute the SQL script from `create-db.sql` to create the necessary database tables
+4. The application is now ready to use
+
+**Troubleshooting Test Application Setup:**
+
+If you encounter authentication issues when connecting to the database in Adminer (e.g., password not working despite being correct):
+
+1. Check if your shell configuration files (`.zshrc` or `.bash_profile`) contain environment variable overrides that may be conflicting with Docker Compose
+2. If conflicts are found, remove any custom `DB_PASSWORD` or related environment variable definitions from these files
+3. Stop the application and remove the Docker images:
+   ```
+   docker compose down
+   docker rmi -f test-application-db test-application-backend test-application-frontend
+   ```
+4. Rebuild and restart the application:
+   ```
+   docker compose up -d --build
+   ```
+5. Try connecting to Adminer again with your `.env` credentials
+
 ---
 
 ## Course Structure
@@ -156,20 +226,6 @@ This repository ships with a custom **trainer** agent that can guide you through
 - The trainer never shares the contents of the `*-answers.md` files — those are for its own reference only.
 - You can always fall back to the self-paced approach below if you'd rather work through the course without the agent.
 
-### 🎯 For Self-Paced Learning
-
-- Work through modules sequentially (Module 1 → Module 8).
-- Spend as much time as needed on exercises before checking answers.
-- Take notes on concepts that are unclear and revisit them.
-- Build mini-projects between modules to reinforce learning.
-
-### 👨‍🏫 For Instructors
-
-- Use the handbooks as teaching material for presentations and discussions.
-- Have students work through exercises in pairs or small groups.
-- Use the provided answers for grading and feedback.
-- Supplement with live coding demonstrations and real-world examples.
-
 ---
 
 ## Tips for Success
@@ -196,17 +252,5 @@ This repository ships with a custom **trainer** agent that can guide you through
 - **Official Playwright Docs:** Visit https://playwright.dev/
 - **Community Support:** Playwright has an active community forum and GitHub discussions.
 - **Instructor Support:** Reach out if you're stuck on an exercise (if following with an instructor).
-
----
-
-## What's Next?
-
-After completing all 8 modules, you'll be ready to:
-- Write production-grade automated tests
-- Set up testing pipelines in your organization
-- Mentor others in test automation
-- Explore advanced Playwright features and patterns
-
-**Good luck, and happy testing!** 🚀
 
 ---

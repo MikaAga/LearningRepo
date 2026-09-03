@@ -65,8 +65,6 @@ Run only this new file using the CLI and confirm it passes.
 
 Take the test from Exercise 2 and run it in headed mode (so the browser window is visible) using the `--headed` flag. Observe the browser opening and the application homepage loading.
 
-Document the exact command you used as a comment at the top of the spec file.
-
 ---
 
 ## Exercise 7 — Run tests in UI mode
@@ -74,5 +72,3 @@ Document the exact command you used as a comment at the top of the spec file.
 Launch Playwright's UI mode with `npx playwright test --ui`. Use the interface to:
 1. Find and run the test from Exercise 3.
 2. Inspect the test steps in the timeline.
-
-Write a short comment in your spec file describing one thing you noticed in the UI mode timeline.

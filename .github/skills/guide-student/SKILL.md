@@ -43,7 +43,7 @@ When `currentExercise` is 1:
 
 1. Read the exercises file for the current module.
 2. Present **only** the current exercise — do not reveal upcoming exercises.
-3. Explain what the exercise is testing and what a successful outcome looks like.
+3. Explain what the exercise is testing, without giving any code snippets.
 4. Point the student to the relevant file(s) in `{STUDENT_CODE_DIR}` where they should write their code.
 5. Ask the student to attempt the exercise and let you know when they are done.
 
@@ -54,10 +54,11 @@ While the student works, apply the **[Support Student](../support-student/SKILL.
 ### 5. Review the answer
 
 When the student says they are done, apply the **[Check Answers](../check-answers/SKILL.md)** skill.
+**NEVER RUN THE TESTS ON YOUR OWN TO CHECK ANSWERS** - always ask student to do that.
 
 ### 6. Take notes
 
-After every review, apply the **[Note-Taker](../note-taker/SKILL.md)** skill to record observations.
+After every review, apply the **[Note-Taker](../note-taker/SKILL.md)** skill to record observations. This is a mandatory file write — use an edit tool to append the entry to `{NOTES_FILE}` on disk. Do not skip this step and do not treat noting it in the conversation as sufficient.
 
 ### 7. Advance progress
 
@@ -67,6 +68,8 @@ After the exercise is marked complete, update `{PROGRESS_FILE}`:
   - Add the module number to `completedModules`.
   - Set `currentModule` to `currentModule + 1`.
   - Set `currentExercise` to 1.
+
+Use an edit tool to write the updated JSON to `{PROGRESS_FILE}` on disk immediately — tracking the new position only in conversation is not sufficient, since it will not survive the session.
 
 ### 8. Continue or pause
 
