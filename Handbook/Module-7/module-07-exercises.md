@@ -17,43 +17,44 @@ To fix this, this module resets to Playwright's own default setup, which targets
    ```
 3. **Create a new branch from `main`** so this module starts from a clean repo, isolated from your earlier work:
    ```bash
-   git checkout -b training/module-07-ci
+   git checkout -b training/yourname/module-07-ci
    ```
-4. **Re-initialize Playwright** to restore the default configuration and demo test:
+4. **Re-initialize Playwright** to restore the default configuration, demo test, and CI workflow:
    ```bash
    npm init playwright@latest
    ```
-   This overwrites `playwright.config.ts` with the default config (no hardcoded `baseURL`) and `tests/example.spec.ts` with a test that navigates to `https://playwright.dev/`.
+   When prompted, choose TypeScript, keep the default `tests` folder, and answer **yes** to *"Add a GitHub Actions workflow?"*. This overwrites `playwright.config.ts` with the default config (no hardcoded `baseURL`), regenerates `tests/example.spec.ts` with a test that navigates to `https://playwright.dev/`, and creates `.github/workflows/playwright.yml` for you.
 5. **Continue through the exercises below** using this default setup. Every exercise in this module targets `https://playwright.dev/`, so the pipeline can run successfully with no local dependencies.
 
 ---
 
-## Exercise 1 — Create a basic GitHub Actions workflow
+## Exercise 1 — Review and run the generated GitHub Actions workflow
 
 > **Important — applies to all exercises in this module:** Never push directly to `main`. For each exercise, create a feature branch, push it to GitHub, and open a pull request targeting `main`. The workflow is configured to trigger on pull requests to `main`, so the pipeline will run automatically when the PR is opened or updated.
 >
 > **Why does the pipeline run before the workflow is merged?** For pull requests within the same repository, GitHub Actions uses the workflow file from your **feature branch** — not from `main`. This means the pipeline runs correctly even on the very first PR, before the workflow file has ever been merged.
 
-Create the file `.github/workflows/playwright.yml`. It should:
-1. Trigger on push to `main` and on pull requests to `main`.
-2. Check out the code.
-3. Set up Node.js 20.
-4. Run `npm ci`.
-5. Install Playwright browsers with `--with-deps`.
-6. Run `npx playwright test`.
+`npm init playwright@latest` already created `.github/workflows/playwright.yml` for you in the Setup step above, so there's nothing to write from scratch here. This exercise is about reviewing what was generated and getting your first pipeline run to go green — every exercise from this point on keeps editing this same file.
+
+Open `.github/workflows/playwright.yml` and confirm it:
+1. Triggers on push to `main` and on pull requests to `main`.
+2. Checks out the code.
+3. Sets up Node.js latest.
+4. Runs `npm ci`.
+5. Installs Playwright browsers with `--with-deps`.
+6. Runs `npx playwright test`.
 
 **Triggering the pipeline:**
 
 Create a branch, commit your changes, push, and open a pull request:
 
 ```bash
-git checkout -b exercise/module-07-basic-workflow
-git add .github/workflows/playwright.yml
-git commit -m "Add basic Playwright workflow"
-git push origin exercise/module-07-basic-workflow
+git add .
+git commit -m "Review generated Playwright workflow"
+git  git push --set-upstream origin <<branch_name>>
 ```
 
-Then open a pull request from `exercise/module-07-basic-workflow` → `main` on GitHub. The workflow will trigger automatically when the PR is created.
+Then open a pull request from `<<branch_name>>` → `main` on GitHub. The workflow will trigger automatically when the PR is created.
 
 **Verifying the run:**
 
@@ -62,6 +63,8 @@ Then open a pull request from `exercise/module-07-basic-workflow` → `main` on 
 3. Click the **test** job to expand the step log.
 4. Confirm that the `Run Playwright tests` step completed — a green tick means all tests passed, a red cross means at least one test failed.
 5. If the step fails, read the log output for the failing test name and error message to diagnose the problem.
+
+> **From here on:** each of the following exercises edits `.github/workflows/playwright.yml` (and sometimes `playwright.config.ts`) further. Push your branch (or update the same open PR) after every change so the pipeline runs again — that pipeline run is how you verify each exercise.
 
 ---
 

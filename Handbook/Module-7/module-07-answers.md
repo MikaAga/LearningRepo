@@ -2,7 +2,9 @@
 
 > These answers assume a clean repository created via `npm init playwright@latest` (see the **Setup** section in `module-07-exercises.md`), so every example targets the public site `https://playwright.dev/` — a real target reachable from the CI runner.
 
-## Exercise 1 — Create a basic GitHub Actions workflow
+## Exercise 1 — Review and run the generated GitHub Actions workflow
+
+`npm init playwright@latest` generates this file automatically when you answer **yes** to the GitHub Actions prompt during the Setup step — you don't write it from scratch. Do not check the file, it is created correctly.
 
 ```yaml
 # .github/workflows/playwright.yml
@@ -25,7 +27,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: lts/*
 
       - name: Install dependencies
         run: npm ci
@@ -37,7 +39,7 @@ jobs:
         run: npx playwright test
 ```
 
-**Explanation:** The `on` block defines when the workflow runs — on any push to `main` or any PR targeting `main`. Each `step` runs sequentially. `npm ci` (clean install) is preferred over `npm install` in CI because it uses the exact versions from `package-lock.json`, making builds reproducible. `--with-deps` installs the OS-level system libraries required by browser engines on Linux runners.
+**Explanation:** The `on` block defines when the workflow runs — on any push to `main` or any PR targeting `main`. Each `step` runs sequentially. `npm ci` (clean install) is preferred over `npm install` in CI because it uses the exact versions from `package-lock.json`, making builds reproducible. `--with-deps` installs the OS-level system libraries required by browser engines on Linux runners. The generated file may pin a different Node.js version (e.g. 18) — bump it to `20` to match the rest of this module. Pushing this file on a feature branch and opening a PR is what triggers the first pipeline run; every later exercise edits this same file and relies on another push to verify the change.
 
 ---
 
