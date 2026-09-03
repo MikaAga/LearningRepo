@@ -34,7 +34,7 @@ Add `['html', { open: 'never' }]` to the `reporter` array in the config. Run any
 
 ## Exercise 6 — Set `fullyParallel` and measure the difference
 
-Create a spec file with **three** independent tests, each navigating to a different page of the test application (`/`, `/add-user.html`, and a GET to `http://localhost:8080/users` via the `request` fixture). First run with `fullyParallel: false` (default) and note the total time. Then set `fullyParallel: true` and run again. Compare the total durations and write a comment in the spec file describing the difference you observed.
+Create a spec file with **three** independent tests, each navigating to a different page of the Test Application (`/`, `/add-user.html`, and a GET to `http://localhost:8080/users` via the `request` fixture). First run with `fullyParallel: false` (default) and note the total time. Then set `fullyParallel: true` and run again. Compare the total durations and write a comment in the spec file describing the difference you observed.
 
 ---
 

@@ -194,40 +194,86 @@ A common pattern is to use the API to **set up test data** before a UI test, or 
 - Faster setup (no need to click through a UI form to create data).
 - More reliable verification (the API response is the ground truth).
 
-### Pattern 1: Seed data via API, verify in UI
+In the Test Application:
+- API runs on `http://localhost:8080`.
+- Frontend runs on `http://localhost:8081`.
+
+### Pattern 1: Create user via API, verify in UI
 
 ```ts
 import { test, expect } from '@playwright/test';
 
-test('created post appears in UI', async ({ page, request }) => {
-  // 1. Create a post via API
-  const createResponse = await request.post('https://jsonplaceholder.typicode.com/posts', {
-    data: { title: 'Test Post', body: 'Content', userId: 1 },
+test('user created via API is visible on the users list page', async ({ page, request }) => {
+  // 1. Create a user directly through the backend API
+  const uniqueEmail = `api.ui.${Date.now()}@example.com`;
+  const createUserResponse = await request.post('http://localhost:8080/users', {
+    data: {
+      name: 'Anna',
+      surname: 'API',
+      email: uniqueEmail,
+      position: 'Test Engineer',
+    },
   });
-  expect(createResponse.status()).toBe(201);
-  const post = await createResponse.json();
+  expect(createUserResponse.status()).toBe(202);
+  const createdUser = await createUserResponse.json() as { id: string };
 
-  // 2. Navigate to the UI and verify (illustrative — JSONPlaceholder has no real UI)
-  await page.goto(`https://jsonplaceholder.typicode.com/posts/${post.id}`);
-  // In a real app you would assert the post title appears on the page
+  // 2. Open the frontend and verify the created user is rendered in the table
+  await page.goto('http://localhost:8081');
+
+  const createdRow = page.locator('#users-table-body tr', { hasText: uniqueEmail });
+  await expect(createdRow).toBeVisible();
+  await expect(createdRow).toContainText('Anna');
+
+  // 3. Cleanup test data
+  await request.delete(`http://localhost:8080/users/${createdUser.id}`);
 });
 ```
 
-### Pattern 2: Perform UI action, verify via API
+### Pattern 2: Update user via UI, verify via API
 
 ```ts
 import { test, expect } from '@playwright/test';
 
-test('UI action reflected in the API', async ({ page, request }) => {
-  // Perform the UI action (e.g. submitting a form)
-  await page.goto('https://practicesoftwaretesting.com');
-  // ... user fills a form and submits ...
+test('user updated in UI has updated data in API', async ({ page, request }) => {
+  // 1. Create a user via API (test setup)
+  const uniqueEmail = `ui.api.${Date.now()}@example.com`;
+  const createResponse = await request.post('http://localhost:8080/users', {
+    data: {
+      name: 'Before',
+      surname: 'Update',
+      email: uniqueEmail,
+      position: 'Junior Developer',
+    },
+  });
+  expect(createResponse.status()).toBe(202);
+  const created = await createResponse.json() as { id: string };
 
-  // Verify the result by calling the API directly
-  const response = await request.get('https://api.example.com/orders/latest');
-  expect(response.status()).toBe(200);
-  const order = await response.json();
-  expect(order.status).toBe('pending');
+  // 2. Update this user through the UI form
+  await page.goto(`http://localhost:8081/update-user.html?id=${created.id}`);
+  await page.locator('#name').fill('After');
+  await page.locator('#surname').fill('Update');
+  await page.locator('#email').fill(uniqueEmail);
+  await page.locator('#position').selectOption('Senior Developer');
+  await page.getByRole('button', { name: 'Update user' }).click();
+
+  // 3. Verify persisted data via API
+  const getResponse = await request.get(`http://localhost:8080/users/${created.id}`);
+  expect(getResponse.status()).toBe(200);
+  const user = await getResponse.json() as {
+    id: string;
+    name: string;
+    surname: string;
+    email: string;
+    position: string;
+  };
+
+  expect(user.name).toBe('After');
+  expect(user.surname).toBe('Update');
+  expect(user.email).toBe(uniqueEmail);
+  expect(user.position).toBe('Senior Developer');
+
+  // 4. Cleanup
+  await request.delete(`http://localhost:8080/users/${created.id}`);
 });
 ```
 
@@ -238,7 +284,7 @@ In `playwright.config.ts` you can set a `baseURL` for the `request` context sepa
 ```ts
 export default defineConfig({
   use: {
-    baseURL: 'https://jsonplaceholder.typicode.com',
+    baseURL: 'http://localhost:8080',
   },
 });
 ```
@@ -246,7 +292,7 @@ export default defineConfig({
 Then in tests:
 
 ```ts
-const response = await request.get('/todos/1'); // relative URL
+const response = await request.get('/users'); // relative URL
 ```
 
 ---

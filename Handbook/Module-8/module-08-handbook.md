@@ -2,7 +2,7 @@
 
 ## Introduction
 
-In the previous modules you learned individual Playwright techniques: locating elements, writing assertions, testing APIs, organising tests with page objects, and configuring the runner. In this final module you will apply all of those skills together to build a realistic test suite for the full test application.
+In the previous modules you learned individual Playwright techniques: locating elements, writing assertions, testing APIs, organising tests with page objects, and configuring the runner. In this final module you will apply all of those skills together to build a realistic test suite for the full Test Application.
 
 You will write tests across three categories:
 
@@ -16,7 +16,7 @@ You will write tests across three categories:
 
 ## 1. Test Application Overview
 
-The test application has two main features: **users** and **projects**. Both expose a REST API (port 8080) and a browser UI (port 8081).
+The Test Application has two main features: **users** and **projects**. Both expose a REST API (port 8080) and a browser UI (port 8081).
 
 ### Users API
 
@@ -24,9 +24,9 @@ The test application has two main features: **users** and **projects**. Both exp
 |---|---|---|---|
 | `/users` | GET | 200 | Get all users |
 | `/users/:id` | GET | 200 | Get a user by ID |
-| `/users` | POST | 202 | Create a user |
-| `/users/:id` | PATCH | 202 | Update a user |
-| `/users/:id` | DELETE | 202 | Delete a user |
+| `/users` | POST | 201 | Create a user |
+| `/users/:id` | PATCH | 201 | Update a user |
+| `/users/:id` | DELETE | 201 | Delete a user |
 
 User payload: `{ name, surname, email, position }`
 
@@ -36,9 +36,9 @@ User payload: `{ name, surname, email, position }`
 |---|---|---|---|
 | `/projects` | GET | 200 | Get all projects |
 | `/projects/:id` | GET | 200 | Get a project by ID |
-| `/projects` | POST | 202 | Create a project |
-| `/projects/:id` | PATCH | 202 | Update a project |
-| `/projects/:id` | DELETE | 202 | Delete a project |
+| `/projects` | POST | 201 | Create a project |
+| `/projects/:id` | PATCH | 201 | Update a project |
+| `/projects/:id` | DELETE | 201 | Delete a project |
 
 Project payload: `{ name, description, owner_id }`
 

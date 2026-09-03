@@ -4,7 +4,7 @@
 
 Follow these steps to create a new Playwright project from scratch:
 
-1. Create a new empty folder for your project and open a terminal inside it.
+1. Make sure you created a branch dedicated for your training. Please note that Playwright code created during exercises will be placed in the root of the training.
 2. Run the following command and follow the prompts, selecting **TypeScript** as the language and accepting the defaults for all other options:
    ```bash
    npm init playwright@latest
@@ -38,7 +38,7 @@ Use `expect(page).toHaveURL(...)`.
 
 ## Exercise 3 — Assert the application page title
 
-Write a test that navigates to `http://localhost:8081` and asserts the page title is exactly `"Test application"` using a plain string (not a regular expression).
+Write a test that navigates to `http://localhost:8081` and asserts the page title is exactly `"Test Application"` using a plain string (not a regular expression).
 
 ---
 
@@ -65,8 +65,6 @@ Run only this new file using the CLI and confirm it passes.
 
 Take the test from Exercise 2 and run it in headed mode (so the browser window is visible) using the `--headed` flag. Observe the browser opening and the application homepage loading.
 
-Document the exact command you used as a comment at the top of the spec file.
-
 ---
 
 ## Exercise 7 — Run tests in UI mode
@@ -74,5 +72,3 @@ Document the exact command you used as a comment at the top of the spec file.
 Launch Playwright's UI mode with `npx playwright test --ui`. Use the interface to:
 1. Find and run the test from Exercise 3.
 2. Inspect the test steps in the timeline.
-
-Write a short comment in your spec file describing one thing you noticed in the UI mode timeline.

@@ -21,53 +21,103 @@ As your test suite grows, organising tests well becomes as important as writing 
 
 **Fixtures** are Playwright's dependency-injection system. The built-in fixtures (`page`, `request`, `context`, `browser`) are provided automatically. You can also define **custom fixtures** to share objects or state across tests.
 
-### Example: `beforeEach` to navigate before every test
+### Example: `beforeEach` and `afterEach` to create and clean up test data per test
 
 ```ts
 import { test, expect } from '@playwright/test';
 
-test.describe('Example page tests', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('https://example.com');
-  });
+test.describe('User verification', () => {
+  let userId: number;
 
-  test('has correct title', async ({ page }) => {
-    await expect(page).toHaveTitle('Example Domain');
-  });
-
-  test('has an h1', async ({ page }) => {
-    await expect(page.locator('h1')).toBeVisible();
-  });
-});
-```
-
-Both tests start already on the page — no duplication of `goto`.
-
-### Example: `afterAll` to clean up
-
-```ts
-import { test, expect } from '@playwright/test';
-
-test.describe('API tests with cleanup', () => {
-  let createdId: number;
-
-  test.afterAll(async ({ request }) => {
-    // Clean up the resource created during tests
-    if (createdId) {
-      await request.delete(`https://jsonplaceholder.typicode.com/posts/${createdId}`);
-    }
-  });
-
-  test('creates a post', async ({ request }) => {
-    const response = await request.post('https://jsonplaceholder.typicode.com/posts', {
-      data: { title: 'Temp', body: 'Temp', userId: 1 },
+  test.beforeEach(async ({ request }) => {
+    // Create a new user before each test
+    const response = await request.post('http://localhost:8080/users', {
+      data: {
+        name: 'Test',
+        surname: 'User',
+        email: `test-${Date.now()}-${Math.random()}@example.com`,
+        position: 'Tester',
+      },
     });
     const body = await response.json();
-    createdId = body.id;
-    expect(response.status()).toBe(201);
+    userId = body.id;
+  });
+
+  test('user can be retrieved by GET', async ({ request }) => {
+    const response = await request.get(`http://localhost:8080/users/${userId}`);
+    expect(response.status()).toBe(200);
+    const user = await response.json();
+    expect(user.id).toBe(userId);
+  });
+
+  test('user email is set correctly', async ({ request }) => {
+    const response = await request.get(`http://localhost:8080/users/${userId}`);
+    const user = await response.json();
+    expect(user.email).toContain('test-');
+  });
+
+  test.afterEach(async ({ request }) => {
+    // Clean up the user after each test
+    if (userId) {
+      await request.delete(`http://localhost:8080/users/${userId}`);
+    }
   });
 });
 ```
+
+**Key difference:** `beforeEach` / `afterEach` run **before and after every test** in the block. This is useful when each test needs its own fresh test data that is completely independent from other tests. In this example, a new user is created and then immediately deleted for each test, ensuring isolation.
+
+### Example: `beforeAll` and `afterAll` to seed shared data once
+
+Please note that current API is not supporting this scenario, it's only for showcase purpose.
+
+```ts
+import { test, expect } from '@playwright/test';
+
+test.describe('Duplicate user prevention', () => {
+  let seedUserId: number;
+  const seedEmail = `seed-${Date.now()}@example.com`;
+  const seedName = 'Seed';
+  const seedSurname = 'User';
+
+  test.beforeAll(async ({ request }) => {
+    // Create one user before all tests run — it persists across all tests in this block
+    const response = await request.post('http://localhost:8080/users', {
+      data: {
+        name: seedName,
+        surname: seedSurname,
+        email: seedEmail,
+        position: 'Test Engineer',
+      },
+    });
+    const body = await response.json();
+    seedUserId = body.id;
+  });
+
+  test('cannot create user with duplicate email', async ({ request }) => {
+    // Try to create a user with the same email as the seeded user
+    const response = await request.post('http://localhost:8080/users', {
+      data: {
+        name: 'Different',
+        surname: 'Name',
+        email: seedEmail, // Same email as seed
+        position: 'Tester',
+      },
+    });
+    // Assuming the API rejects duplicate emails with 409 Conflict
+    expect(response.status()).toBe(404);
+  });
+
+  test.afterAll(async ({ request }) => {
+    // Clean up the seeded user once after all tests in this block complete
+    if (seedUserId) {
+      await request.delete(`http://localhost:8080/users/${seedUserId}`);
+    }
+  });
+});
+```
+
+**Key difference:** `beforeAll` / `afterAll` run **once per describe block**, not per test. This is useful when multiple tests need to validate behaviour against the same piece of data. In this example, we create a single user once, then run multiple tests to verify that the system rejects attempts to create duplicate users with the same email or name-surname combination. The seeded user persists through all tests and is cleaned up only once at the end.
 
 ### Custom Fixtures
 
@@ -85,18 +135,16 @@ type MyFixtures = {
 export const test = base.extend<MyFixtures>({
   examplePage: async ({ page }, use) => {
     const examplePage = new ExamplePage(page);
-    await examplePage.goto();
     await use(examplePage); // provide the fixture to the test
     // teardown code here if needed
   },
 });
-
-export { expect } from '@playwright/test';
 ```
 
 ```ts
 // tests/example.spec.ts
-import { test, expect } from './fixtures';
+import { test } from './fixtures';
+import { expect } from '@playwright/test';
 
 test('custom fixture provides page object', async ({ examplePage }) => {
   await expect(examplePage.heading).toBeVisible();
@@ -187,14 +235,20 @@ Good organisation makes a large suite navigable. The conventions are:
 
 ```
 tests/
-  pages/            ← Page Objects
-  fixtures.ts       ← Custom fixtures
   ui/
     login.spec.ts
     search.spec.ts
   api/
     posts.spec.ts
     users.spec.ts
+fixtures/
+  fixture.ts
+api/
+  user.service.ts
+models/
+  user.ts
+utils/
+  date.util.ts
 ```
 
 ### Example: Multiple `test.describe` blocks in one file

@@ -1,6 +1,12 @@
+---
+name: code-quality
+description: 'Evaluate naming, TypeScript, formatting, structure, and Playwright-specific code quality of a student submission during answer review.'
+user-invocable: false
+---
+
 # Skill: Code Quality Review
 
-Use this skill to evaluate the code quality of a student's submission. This is called from the **[Check Answers](check-answers.md)** skill as part of Step 3.
+Use this skill to evaluate the code quality of a student's submission. This is called from the **[Check Answers](../check-answers/SKILL.md)** skill as part of Step 3.
 
 ## What to check
 
@@ -67,7 +73,7 @@ Work through each category below. For every issue found, note it so it can be ra
 
 ## How to use the findings
 
-Return a structured list of findings to the **[Check Answers](check-answers.md)** skill. Each finding should include:
+Return a structured list of findings to the **[Check Answers](../check-answers/SKILL.md)** skill. Each finding should include:
 
 - **Category** (Naming / TypeScript / Formatting / Structure / Playwright)
 - **Severity**: `must-fix` (blocks completion) or `suggestion` (nice-to-know)

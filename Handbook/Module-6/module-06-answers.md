@@ -9,7 +9,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests',
   use: {
-    baseURL: 'https://example.com',
+    baseURL: 'http://localhost:8081',
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
@@ -23,11 +23,11 @@ import { test, expect } from '@playwright/test';
 
 test('relative goto uses baseURL', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveTitle('Example Domain');
+  await expect(page).toHaveTitle('Test Application');
 });
 ```
 
-**Explanation:** When `baseURL` is set in the config, `page.goto('/')` is resolved to `https://example.com/`. This keeps test files free of environment-specific URLs — to run against a staging server you change `baseURL` in one place (or via an environment variable) rather than updating dozens of test files.
+**Explanation:** When `baseURL` is set in the config, `page.goto('/')` is resolved to `http://localhost:8081/`. This keeps test files free of environment-specific URLs — to run against a staging server you change `baseURL` in one place (or via an environment variable) rather than updating dozens of test files.
 
 ---
 
@@ -40,7 +40,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests',
   use: {
-    baseURL: 'https://example.com',
+    baseURL: 'http://localhost:8081',
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
@@ -64,7 +64,7 @@ npx playwright test --project=firefox
 ```ts
 // playwright.config.ts (relevant section)
 use: {
-  baseURL: 'https://example.com',
+  baseURL: 'http://localhost:8081',
   screenshot: 'only-on-failure',
 },
 ```
@@ -75,7 +75,7 @@ import { test, expect } from '@playwright/test';
 
 test('intentionally fails to trigger screenshot', async ({ page }) => {
   await page.goto('/');
-  // This assertion is wrong — the title is "Example Domain"
+  // This assertion is wrong — the title is "Journey Blog"
   await expect(page).toHaveTitle('Wrong Title');
 });
 ```
@@ -101,7 +101,7 @@ retries: 1,
 import { test, expect } from '@playwright/test';
 
 test('fails first time to trigger trace', async ({ page }) => {
-  await page.goto('https://example.com');
+  await page.goto('http://localhost:8081');
   // This element does not exist — test fails, gets retried, trace is captured
   await expect(page.locator('[data-test="nonexistent"]')).toBeVisible();
 });
@@ -151,18 +151,18 @@ fullyParallel: true, // set to false first, then true to compare
 
 import { test, expect } from '@playwright/test';
 
-test('navigates to example.com', async ({ page }) => {
-  await page.goto('https://example.com');
-  await expect(page).toHaveTitle('Example Domain');
+test('navigates to homepage', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveTitle('Test Application');
 });
 
-test('navigates to playwright.dev', async ({ page }) => {
-  await page.goto('https://playwright.dev');
-  await expect(page).toHaveTitle(/Playwright/);
+test('navigates to add-user page', async ({ page }) => {
+  await page.goto('/add-user.html');
+  await expect(page.locator('h1')).toHaveText('Add new user');
 });
 
-test('GET jsonplaceholder', async ({ request }) => {
-  const response = await request.get('https://jsonplaceholder.typicode.com/posts/1');
+test('GET /users returns 200', async ({ request }) => {
+  const response = await request.get('http://localhost:8080/users');
   expect(response.status()).toBe(200);
 });
 ```
@@ -183,7 +183,7 @@ retries: process.env.CI ? 2 : 0,
 import { test, expect } from '@playwright/test';
 
 test('always fails', async ({ page }) => {
-  await page.goto('https://example.com');
+  await page.goto('http://localhost:8081');
   await expect(page).toHaveTitle('This Title Does Not Exist');
 });
 ```

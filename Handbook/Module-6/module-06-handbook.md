@@ -32,7 +32,7 @@ export default defineConfig({
   // Base URL used by page.goto('/path') relative navigations
   use: {
     baseURL: 'https://example.com',
-    // Actions timeout (default: 5s)
+    // Actions timeout (default: 0s)
     actionTimeout: 5_000,
   },
 

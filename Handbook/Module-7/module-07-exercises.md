@@ -1,31 +1,60 @@
 # Module 7: Exercises
 
-## Exercise 1 — Create a basic GitHub Actions workflow
+## Setup — Start This Module From a Clean Repository
+
+The exercises in Modules 1–6 pointed Playwright at a local test application (`http://localhost:8081`) running in Docker on your machine. A GitHub Actions runner has no access to that application, so any pipeline built against that URL will fail — not because of a mistake in your workflow, but because the target simply doesn't exist in CI.
+
+To fix this, this module resets to Playwright's own default setup, which targets the public site `https://playwright.dev/` — a real target the CI runner can reach. Before starting Exercise 1:
+
+1. **Commit your work from Modules 1–6** so nothing is lost:
+   ```bash
+   git add .
+   git commit -m "Complete modules 1-6 exercises"
+   ```
+2. **Checkout `main`** to return to the original, unmodified course state:
+   ```bash
+   git checkout main
+   ```
+3. **Create a new branch from `main`** so this module starts from a clean repo, isolated from your earlier work:
+   ```bash
+   git checkout -b training/yourname/module-07-ci
+   ```
+4. **Re-initialize Playwright** to restore the default configuration, demo test, and CI workflow:
+   ```bash
+   npm init playwright@latest
+   ```
+   When prompted, choose TypeScript, keep the default `tests` folder, and answer **yes** to *"Add a GitHub Actions workflow?"*. This overwrites `playwright.config.ts` with the default config (no hardcoded `baseURL`), regenerates `tests/example.spec.ts` with a test that navigates to `https://playwright.dev/`, and creates `.github/workflows/playwright.yml` for you.
+5. **Continue through the exercises below** using this default setup. Every exercise in this module targets `https://playwright.dev/`, so the pipeline can run successfully with no local dependencies.
+
+---
+
+## Exercise 1 — Review and run the generated GitHub Actions workflow
 
 > **Important — applies to all exercises in this module:** Never push directly to `main`. For each exercise, create a feature branch, push it to GitHub, and open a pull request targeting `main`. The workflow is configured to trigger on pull requests to `main`, so the pipeline will run automatically when the PR is opened or updated.
 >
 > **Why does the pipeline run before the workflow is merged?** For pull requests within the same repository, GitHub Actions uses the workflow file from your **feature branch** — not from `main`. This means the pipeline runs correctly even on the very first PR, before the workflow file has ever been merged.
 
-Create the file `.github/workflows/playwright.yml`. It should:
-1. Trigger on push to `main` and on pull requests to `main`.
-2. Check out the code.
-3. Set up Node.js 20.
-4. Run `npm ci`.
-5. Install Playwright browsers with `--with-deps`.
-6. Run `npx playwright test`.
+`npm init playwright@latest` already created `.github/workflows/playwright.yml` for you in the Setup step above, so there's nothing to write from scratch here. This exercise is about reviewing what was generated and getting your first pipeline run to go green — every exercise from this point on keeps editing this same file.
+
+Open `.github/workflows/playwright.yml` and confirm it:
+1. Triggers on push to `main` and on pull requests to `main`.
+2. Checks out the code.
+3. Sets up Node.js latest.
+4. Runs `npm ci`.
+5. Installs Playwright browsers with `--with-deps`.
+6. Runs `npx playwright test`.
 
 **Triggering the pipeline:**
 
 Create a branch, commit your changes, push, and open a pull request:
 
 ```bash
-git checkout -b exercise/module-07-basic-workflow
-git add .github/workflows/playwright.yml
-git commit -m "Add basic Playwright workflow"
-git push origin exercise/module-07-basic-workflow
+git add .
+git commit -m "Review generated Playwright workflow"
+git  git push --set-upstream origin <<branch_name>>
 ```
 
-Then open a pull request from `exercise/module-07-basic-workflow` → `main` on GitHub. The workflow will trigger automatically when the PR is created.
+Then open a pull request from `<<branch_name>>` → `main` on GitHub. The workflow will trigger automatically when the PR is created.
 
 **Verifying the run:**
 
@@ -35,23 +64,19 @@ Then open a pull request from `exercise/module-07-basic-workflow` → `main` on 
 4. Confirm that the `Run Playwright tests` step completed — a green tick means all tests passed, a red cross means at least one test failed.
 5. If the step fails, read the log output for the failing test name and error message to diagnose the problem.
 
----
-
-## Exercise 2 — Add browser caching to the workflow
-
-Extend the workflow from Exercise 1 to cache the Playwright browser binaries using `actions/cache@v4`. The cache key should be based on the hash of `package-lock.json`.
+> **From here on:** each of the following exercises edits `.github/workflows/playwright.yml` (and sometimes `playwright.config.ts`) further. Push your branch (or update the same open PR) after every change so the pipeline runs again — that pipeline run is how you verify each exercise.
 
 ---
 
-## Exercise 3 — Pass a `BASE_URL` environment variable
+## Exercise 2 — Pass a `BASE_URL` environment variable
 
-1. In `playwright.config.ts`, set `baseURL` to `process.env.BASE_URL ?? 'http://localhost:8081'`.
-2. In the workflow, pass `BASE_URL: http://localhost:8081` as an environment variable to the `npx playwright test` step.
-3. Write a test that uses `page.goto('/')` (relative path) and asserts the page title is `"Journey Blog"`.
+1. In `playwright.config.ts`, set `baseURL` to `process.env.BASE_URL ?? 'https://playwright.dev'`.
+2. In the workflow, pass `BASE_URL: https://playwright.dev` as an environment variable to the `npx playwright test` step.
+3. Write a test that uses `page.goto('/')` (relative path) and asserts the page title contains `"Playwright"`.
 
 ---
 
-## Exercise 4 — Pass a secret to the workflow
+## Exercise 3 — Pass a secret to the workflow
 
 1. In the GitHub repository settings, create a **secret** called `API_KEY` with any value (e.g. `test-secret-123`).
 2. In the workflow, pass `API_KEY: ${{ secrets.API_KEY }}` to the test step.
@@ -61,7 +86,7 @@ Extend the workflow from Exercise 1 to cache the Playwright browser binaries usi
 
 ---
 
-## Exercise 5 — Upload the HTML report as an artifact
+## Exercise 4 — Upload the HTML report as an artifact
 
 Add two steps to the workflow:
 1. Run `npx playwright test` with `continue-on-error: true`.
@@ -69,26 +94,38 @@ Add two steps to the workflow:
 
 ---
 
-## Exercise 6 — Configure retries based on the `CI` environment variable
+## Exercise 5 — Configure retries based on the `CI` environment variable
 
 Update `playwright.config.ts` so that:
 - `retries` is `2` when `process.env.CI` is set.
 - `retries` is `0` otherwise.
 
-In the workflow, ensure the `CI` environment variable is passed to the test step. Write a test that always fails, run it locally with `CI=true npx playwright test`, and verify it is attempted three times in the output.
+In the workflow, ensure the `CI` environment variable is passed to the test step. To see retries in action, temporarily break one of your existing tests — for example, change the title assertion in `tests/example.spec.ts` to expect a title that doesn't exist — so it always fails. Run it locally with `CI=true npx playwright test` and verify it is attempted three times in the output. Once you've confirmed the retries, revert the assertion back to its original, passing value.
 
 ---
 
-## Exercise 7 — Load environment-specific `.env` files
+## Exercise 6 — Load environment-specific `.env` files
 
 1. Create three env files in the project root:
-   - `.env.local` with `BASE_URL=http://localhost:8081`
-   - `.env.staging` with `BASE_URL=https://staging.example.com`
-   - `.env.test` with `BASE_URL=https://test.example.com`
-2. Update `playwright.config.ts` to read the `ENV` environment variable (defaulting to `'local'`) and load the matching `.env.{ENV}` file using `dotenv` and `path.resolve`.
+   - `.env.node` with `BASE_URL=https://playwright.dev`
+   - `.env.java` with `BASE_URL=https://playwright.dev/java`
+   - `.env.python` with `BASE_URL=https://playwright.dev/python`
+2. Update `playwright.config.ts` to read the `ENV` environment variable (defaulting to `'node'`) and load the matching `.env.{ENV}` file using `dotenv` and `path.resolve`.
 3. Remove any hardcoded fallback from `baseURL` — it should come entirely from the loaded env file.
-4. Write a test that navigates to `'/'` and asserts the page title is `'Journey Blog'`.
+4. Write a test that navigates to `'/'` and asserts the page title contains `'Playwright'`.
 5. Verify the setup works locally by running:
-   - `npx playwright test` (should use `.env.local`)
-   - `ENV=staging npx playwright test` (should fail to connect, confirming the URL switched)
-6. Update the CI workflow step to pass `ENV: staging` as an environment variable.
+   - `npx playwright test` (should use `.env.node` → `https://playwright.dev`)
+   - `ENV=java npx playwright test` (should use `.env.java` → `https://playwright.dev/java`)
+   - `ENV=python npx playwright test` (should use `.env.python` → `https://playwright.dev/python`)
+6. Update the CI workflow step to pass `ENV: node` as an environment variable, so the pipeline runs against the real site and passes.
+
+---
+
+## Exercise 7 — Parametrize the workflow with user inputs
+
+1. Add `workflow_dispatch` to the `on:` block in your workflow, with an `inputs:` section that defines an `environment` parameter.
+2. The `environment` input should be a `choice` type with options: `node`, `java`, and `python`. Set `default` to `node`.
+3. Modify the `ENV` variable assignment in the test step to use `${{ github.event.inputs.environment || 'node' }}` — this reads the user-selected value when manually triggered, or falls back to `node` for automatic runs.
+4. Commit and push to your feature branch.
+5. On GitHub, go to the **Actions** tab, select the **Playwright Tests** workflow, and click **Run workflow**. You should see a dropdown to select the environment. Try selecting `java` and clicking **Run workflow** — the job should run with `ENV=java` passed to the test.
+6. Verify in the workflow log that the correct environment was used by checking the step output.

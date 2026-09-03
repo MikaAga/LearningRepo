@@ -72,12 +72,14 @@ Downloading browsers on every run slows CI down. Use GitHub's cache action:
 ```yaml
 - name: Cache Playwright browsers
   uses: actions/cache@v4
+  id: playwright-cache
   with:
     path: ~/.cache/ms-playwright
     key: playwright-${{ hashFiles('package-lock.json') }}
 
 - name: Install Playwright browsers
   run: npx playwright install --with-deps
+  if: steps.playwright-cache.outputs.cache-hit != 'true'
 ```
 
 When the `package-lock.json` has not changed the cache is hit and browsers are restored in seconds instead of downloaded.
@@ -270,7 +272,121 @@ export default defineConfig({
   run: npx playwright test --retries=2
 ```
 
-### Complete Production-Ready Workflow
+
+
+---
+
+## 6. Parametrizing the Pipeline with User Input
+
+### Theory
+
+While workflows typically run automatically on push or pull request, you can allow manual triggers with **`workflow_dispatch`**. This event lets users select input parameters (e.g. which environment to test against) directly from the **Actions** tab on GitHub.
+
+### Defining Input Parameters
+
+Use the `inputs:` section to define which parameters users can provide:
+
+```yaml
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        type: choice
+        default: test
+        options:
+          - staging
+          - test
+```
+
+### Accessing Input in Workflow Steps
+
+Reference input values with `${{ github.event.inputs.environment }}`:
+
+```yaml
+- name: Run Playwright tests
+  run: npx playwright test
+  env:
+    ENV: ${{ github.event.inputs.environment }}
+```
+
+### Complete Example with Parametrized Environment
+
+```yaml
+name: Playwright Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment for tests'
+        required: true
+        type: choice
+        default: test
+        options:
+          - staging
+          - test
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+
+      - name: Run Playwright tests
+        run: npx playwright test
+        env:
+          ENV: ${{ github.event.inputs.environment || 'test' }}
+          CI: true
+
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 30
+```
+
+### Triggering a Manual Workflow Run
+
+1. Go to your repository on GitHub.
+2. Click the **Actions** tab.
+3. On the left, select the **Playwright Tests** workflow.
+4. Click **Run workflow** and a dropdown will appear with the input options.
+5. Select the desired environment and click **Run workflow**.
+
+The workflow will start with that environment passed to the test step.
+
+### Key Points
+
+- `workflow_dispatch` is optional and does not affect automatic triggers (push/PR).
+- Use `${{ github.event.inputs.PARAM || 'default' }}` to provide a fallback when manually triggered.
+- For automatic runs (push/PR), `github.event.inputs` is empty, so the fallback is used.
+- Input types include `string`, `choice`, `boolean`, and `environment`.
+
+---
+## Complete Production-Ready Workflow
 
 ```yaml
 name: Playwright Tests
@@ -296,12 +412,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ hashFiles('package-lock.json') }}
-
       - name: Install Playwright browsers
         run: npx playwright install --with-deps
 
@@ -310,7 +420,7 @@ jobs:
         continue-on-error: true
         env:
           CI: true
-          BASE_URL: ${{ vars.BASE_URL }}
+          BASE_URL: http://staging.example.com
 
       - name: Upload report
         uses: actions/upload-artifact@v4
@@ -319,6 +429,13 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 30
+      
+      - name: Upload JUnit results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-results
+          path: results.xml
 ```
 
 ---

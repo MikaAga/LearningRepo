@@ -137,7 +137,7 @@ Module 7 is the last module of the course. After the student completes it, the t
 **Purpose:** Give students who have completed the course a set of consolidation exercises that combine all the skills learned across Modules 1–7. These tasks are not part of the structured course delivery and are intended to be completed independently after the course ends.
 
 ### Topics
-- Writing pure UI tests for the full test application (users and projects)
+- Writing pure UI tests for the full Test Application (users and projects)
 - Writing hybrid tests (API setup + UI verification)
 - Writing end-to-end tests that cover complete user journeys
 - Cross-feature scenarios combining users and projects

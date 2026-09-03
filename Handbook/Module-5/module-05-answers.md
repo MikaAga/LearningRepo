@@ -5,22 +5,22 @@
 ```ts
 import { test, expect } from '@playwright/test';
 
-test.describe('Example.com page', () => {
+test.describe('Application homepage', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('https://example.com');
+    await page.goto('http://localhost:8081');
   });
 
   test('has correct title', async ({ page }) => {
-    await expect(page).toHaveTitle('Example Domain');
+    await expect(page).toHaveTitle('Journey Blog');
   });
 
   test('h1 contains correct text', async ({ page }) => {
-    await expect(page.locator('h1')).toHaveText('Example Domain');
+    await expect(page.locator('h1')).toHaveText('Kainos Test Application');
   });
 });
 ```
 
-**Explanation:** `test.beforeEach` runs the provided function before every test in the enclosing `describe` block. Both tests receive the `page` fixture already navigated to `https://example.com`. This eliminates duplicated `goto()` calls and ensures a consistent starting state. If the URL ever changes, you update it in one place.
+**Explanation:** `test.beforeEach` runs the provided function before every test in the enclosing `describe` block. Both tests receive the `page` fixture already navigated to `http://localhost:8081`. This eliminates duplicated `goto()` calls and ensures a consistent starting state. If the URL ever changes, you update it in one place.
 
 ---
 
@@ -29,12 +29,17 @@ test.describe('Example.com page', () => {
 ```ts
 import { test, expect } from '@playwright/test';
 
-test.describe('Post lifecycle', () => {
+test.describe('User lifecycle', () => {
   let createdId: number;
 
-  test('creates a post via POST', async ({ request }) => {
-    const response = await request.post('https://jsonplaceholder.typicode.com/posts', {
-      data: { title: 'Cleanup Test', body: 'Will be deleted', userId: 1 },
+  test('creates a user via POST', async ({ request }) => {
+    const response = await request.post('http://localhost:8080/users', {
+      data: {
+        name: 'Cleanup',
+        surname: 'Test',
+        email: `cleanup-${Date.now()}@example.com`,
+        position: 'Tester',
+      },
     });
     expect(response.status()).toBe(201);
     const body = await response.json();
@@ -43,9 +48,7 @@ test.describe('Post lifecycle', () => {
 
   test.afterAll(async ({ request }) => {
     if (createdId) {
-      const response = await request.delete(
-        `https://jsonplaceholder.typicode.com/posts/${createdId}`
-      );
+      const response = await request.delete(`http://localhost:8080/users/${createdId}`);
       expect(response.status()).toBe(200);
     }
   });
@@ -60,39 +63,32 @@ test.describe('Post lifecycle', () => {
 
 ```ts
 // tests/fixtures.ts
-import { test as base, expect } from '@playwright/test';
+import { test as base } from '@playwright/test';
+import { UserListPage } from './pages/UserListPage';
 
-// Simplified inline Page Object for this exercise
-class ExamplePage {
-  constructor(private page: import('@playwright/test').Page) {}
-  readonly heading = this.page.locator('h1');
-  async goto() { await this.page.goto('https://example.com'); }
-}
-
-type MyFixtures = { examplePage: ExamplePage };
+type MyFixtures = { userListPage: UserListPage };
 
 export const test = base.extend<MyFixtures>({
-  examplePage: async ({ page }, use) => {
-    const ep = new ExamplePage(page);
-    await ep.goto();
-    await use(ep);
+  userListPage: async ({ page }, use) => {
+    const ul = new UserListPage(page);
+    await ul.goto();
+    await use(ul);
   },
 });
 
-export { expect };
+export { expect } from '@playwright/test';
 ```
 
 ```ts
 // tests/custom-fixture.spec.ts
 import { test, expect } from './fixtures';
 
-test('heading is visible via custom fixture', async ({ examplePage }) => {
-  await expect(examplePage.heading).toBeVisible();
-  await expect(examplePage.heading).toHaveText('Example Domain');
+test('Add new user button is visible', async ({ userListPage }) => {
+  await expect(userListPage.addUserButton).toBeVisible();
 });
 ```
 
-**Explanation:** `test.extend()` merges new fixture definitions with the built-in ones. Inside the fixture function, call `use(value)` to provide the fixture to the test and optionally run teardown code after `use` returns. The test file imports `test` from `./fixtures` instead of `@playwright/test`, gaining access to the custom fixture while keeping the built-in ones.
+**Explanation:** `test.extend()` merges new fixture definitions with the built-in ones. Inside the fixture function, the `UserListPage` is instantiated and navigated before being handed to the test via `use()`. The test file imports `test` from `./fixtures` instead of `@playwright/test`, gaining access to the custom fixture while keeping the built-in ones. The test signature uses `{ userListPage }` directly, so no `goto()` call is needed inside the test body.
 
 ---
 
@@ -151,24 +147,24 @@ test('POST /users using testUser fixture', async ({ request, testUser }) => {
 import { test, expect } from '@playwright/test';
 
 test.describe('API', () => {
-  test('GET /posts/1 returns 200', async ({ request }) => {
-    const response = await request.get('https://jsonplaceholder.typicode.com/posts/1');
+  test('GET /users returns 200', async ({ request }) => {
+    const response = await request.get('http://localhost:8080/users');
     expect(response.status()).toBe(200);
   });
 });
 
 test.describe('UI', () => {
-  test('example.com has correct title', async ({ page }) => {
-    await page.goto('https://example.com');
-    await expect(page).toHaveTitle('Example Domain');
+  test('homepage has correct title', async ({ page }) => {
+    await page.goto('http://localhost:8081');
+    await expect(page).toHaveTitle('Journey Blog');
   });
 });
 ```
 
 **Explanation:** When you run this file the terminal output shows:
 ```
-API > GET /posts/1 returns 200
-UI > example.com has correct title
+API > GET /users returns 200
+UI > homepage has correct title
 ```
 The group prefix makes it immediately clear which layer is being tested without reading the full test title. In larger suites with dozens of tests per file this is invaluable for navigating output.
 
@@ -181,16 +177,16 @@ The group prefix makes it immediately clear which layer is being tested without 
 import { test, expect } from '@playwright/test';
 
 test.describe('API', () => {
-  test('GET /posts/1 returns 200 @smoke', { tag: '@smoke' }, async ({ request }) => {
-    const response = await request.get('https://jsonplaceholder.typicode.com/posts/1');
+  test('GET /users returns 200 @smoke', { tag: '@smoke' }, async ({ request }) => {
+    const response = await request.get('http://localhost:8080/users');
     expect(response.status()).toBe(200);
   });
 });
 
 test.describe('UI', () => {
-  test('example.com has correct title @ui', { tag: '@ui' }, async ({ page }) => {
-    await page.goto('https://example.com');
-    await expect(page).toHaveTitle('Example Domain');
+  test('homepage has correct title @ui', { tag: '@ui' }, async ({ page }) => {
+    await page.goto('http://localhost:8081');
+    await expect(page).toHaveTitle('Journey Blog');
   });
 });
 ```
@@ -210,22 +206,23 @@ npx playwright test --grep @smoke
 ```ts
 import { test, expect } from '@playwright/test';
 
-test.describe('Products', () => {
-  test.describe('Search', () => {
-    test.beforeEach(async ({ page }) => {
-      await page.goto('https://practicesoftwaretesting.com');
+test.describe('Users', () => {
+  test.describe('API', () => {
+    test('GET /users returns 200', async ({ request }) => {
+      const response = await request.get('http://localhost:8080/users');
+      expect(response.status()).toBe(200);
     });
 
-    test('finds results for "Hammer"', async ({ page }) => {
-      await page.getByPlaceholder('Search').fill('Hammer');
-      await page.getByPlaceholder('Search').press('Enter');
-      await expect(page.locator('[data-test="product-name"]').first()).toBeVisible();
-    });
-
-    test('finds results for "Pliers"', async ({ page }) => {
-      await page.getByPlaceholder('Search').fill('Pliers');
-      await page.getByPlaceholder('Search').press('Enter');
-      await expect(page.locator('[data-test="product-name"]').first()).toBeVisible();
+    test('POST /users creates a user', async ({ request }) => {
+      const response = await request.post('http://localhost:8080/users', {
+        data: {
+          name: 'Nested',
+          surname: 'Test',
+          email: `nested-${Date.now()}@example.com`,
+          position: 'Tester',
+        },
+      });
+      expect(response.status()).toBe(201);
     });
   });
 });
@@ -233,11 +230,11 @@ test.describe('Products', () => {
 
 Terminal output:
 ```
-Products > Search > finds results for "Hammer"
-Products > Search > finds results for "Pliers"
+Users > API > GET /users returns 200
+Users > API > POST /users creates a user
 ```
 
-**Explanation:** `beforeEach` in a nested `describe` only applies to tests within that nested block, not the outer one. Nesting creates a hierarchy that mirrors the application structure — `Products > Search` tells you both the feature area and the specific behaviour being tested. This makes large test suites much easier to navigate.
+**Explanation:** `test.describe` nesting creates a hierarchy that mirrors the application structure — `Users > API` tells you both the feature area and the layer being tested. The full path is shown for each test in the terminal output, making large test suites much easier to navigate.
 
 ---
 
@@ -249,8 +246,8 @@ import { test, expect } from '@playwright/test';
 test('Chromium-only test', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'This test runs on Chromium only');
 
-  await page.goto('https://example.com');
-  await expect(page).toHaveTitle('Example Domain');
+  await page.goto('http://localhost:8081');
+  await expect(page).toHaveTitle('Journey Blog');
 });
 ```
 
