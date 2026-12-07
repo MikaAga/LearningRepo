@@ -18,6 +18,6 @@ test('get started link', async ({ page }) => {
     'Heading with the name "Installation" should be visible').toBeVisible();
 });
 
-test('API key is set', async ({ page }) => {
+test('API key is set', async () => {
   expect(process.env.API_KEY, 'API key should be set').toBeDefined();
 });
