@@ -21,6 +21,7 @@ jobs:
       run: npx playwright test
       env:
         BASE_URL: https://playwright.dev
+        API_KEY: ${{ secrets.API_KEY }}
     - uses: actions/upload-artifact@v4
       if: ${{ !cancelled() }}
       with:
