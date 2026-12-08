@@ -4,6 +4,13 @@ on:
     branches: [ main, master ]
   pull_request:
     branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        description: 'Environment to use'
+        default: 'node'
+        options: ['node', 'java', 'python']
 jobs:
   test:
     timeout-minutes: 60
@@ -21,7 +28,7 @@ jobs:
       run: npx playwright test
       continue-on-error: true
       env:
-        ENV: node
+        ENV: ${{ github.event.inputs.environment || 'node' }}
         API_KEY: ${{ secrets.API_KEY }}
         CI: true
     - uses: actions/upload-artifact@v4
